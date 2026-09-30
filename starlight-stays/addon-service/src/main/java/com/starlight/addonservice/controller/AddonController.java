@@ -15,7 +15,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/addons")
-@SuppressWarnings("null")
 public class AddonController {
 
     private final ExperienceAddonRepository addonRepository;

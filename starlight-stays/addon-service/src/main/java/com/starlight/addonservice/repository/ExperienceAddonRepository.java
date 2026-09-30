@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-@SuppressWarnings("null")
 public interface ExperienceAddonRepository extends JpaRepository<ExperienceAddon, Long> {
     List<ExperienceAddon> findByActiveTrueOrderByPriceAsc();
     Optional<ExperienceAddon> findByCode(String code);

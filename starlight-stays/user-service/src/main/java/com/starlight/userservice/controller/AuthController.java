@@ -10,7 +10,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
-@SuppressWarnings("null")
 public class AuthController {
 
     private final JwtUtil jwtUtil;

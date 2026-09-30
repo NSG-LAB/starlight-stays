@@ -17,7 +17,6 @@ import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/api/chat")
-@SuppressWarnings("null")
 public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
