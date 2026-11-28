@@ -3,16 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Starlight Stays — Hotel Management System</title>
+    <title>Starlight Stays & Resorts — Discover India, Stay Comfortably</title>
   </head>
   <body>
     <div class="app-shell">
-      <!-- Role-Filtered Sidebar -->
       <aside id="app-sidebar" class="sidebar" aria-label="Main navigation">
         <div class="sidebar-brand">
           <div>
             <div class="brand-title">Starlight Stays</div>
-            <div class="brand-sub">Hotel Management System</div>
+            <div id="brand-sub" class="brand-sub">Indian Hospitality & Resorts</div>
           </div>
           <button id="btn-close-sidebar" class="btn btn-sm btn-secondary mobile-only" aria-label="Close menu">&times;</button>
         </div>
@@ -21,7 +20,7 @@
           <div class="avatar" id="nav-avatar">G</div>
           <div style="min-width: 0;">
             <div id="nav-username" style="font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Guest</div>
-            <div id="nav-role-badge" class="badge badge-info" style="margin-top: 2px;">GUEST</div>
+            <div id="nav-role-badge" class="badge badge-gold" style="margin-top: 2px;">GUEST</div>
           </div>
         </div>
 
@@ -30,57 +29,60 @@
         <div class="sidebar-footer">
           <div class="status-row">
             <span class="dot ok"></span>
-            <span>Gateway: 8080</span>
+            <span>Gateway: 8080 (IST)</span>
           </div>
           <div class="status-row">
             <span class="dot" id="ws-status-dot"></span>
             <span id="ws-status-text">WS: Disconnected</span>
           </div>
-          <button id="btn-open-login" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 4px;">Sign In</button>
+          <button id="btn-open-login" class="btn btn-gold btn-sm" style="width: 100%; margin-top: 4px;">Sign In / Register</button>
           <button id="btn-logout" class="btn btn-secondary btn-sm hidden" style="width: 100%; margin-top: 4px;">Sign Out</button>
         </div>
       </aside>
 
-      <!-- Main Workspace -->
       <div class="main-wrap">
         <header class="topbar">
           <div class="topbar-left">
             <button id="btn-toggle-sidebar" class="btn btn-sm btn-secondary mobile-only" aria-label="Open menu">&#9776;</button>
-            <h1 id="page-title" class="topbar-title">Dashboard</h1>
+            <h1 id="page-title" class="topbar-title">Discover India</h1>
           </div>
           <div class="topbar-actions">
-            <button id="btn-open-notifications" class="btn btn-sm btn-secondary" title="VIP Vouchers & Notifications">
-              Notifications <span id="notification-badge" class="badge badge-info hidden">0</span>
+            <select id="lang-select" class="form-input" aria-label="Select Language" style="width: auto; padding: 5px 8px; font-size: 0.8rem;">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="te">తెలుగు</option>
+            </select>
+            <button id="btn-open-notifications" class="btn btn-sm btn-secondary" title="Vouchers & Notifications">
+              Vouchers <span id="notification-badge" class="badge badge-info hidden">0</span>
             </button>
-            <button id="btn-open-chat" class="btn btn-sm btn-secondary" title="Concierge Live Chat">Concierge Chat</button>
-            <button id="btn-new-booking" class="btn btn-sm btn-primary">+ New Booking</button>
+            <button id="btn-open-chat" class="btn btn-sm btn-secondary" title="Concierge Live Chat">Concierge</button>
+            <button id="btn-new-booking" class="btn btn-sm btn-primary">+ Book Stay</button>
           </div>
         </header>
 
         <main id="view-container" class="main-content" aria-live="polite">
-          <div class="state-box">Loading Starlight Stays HMS...</div>
+          <div class="state-box">Loading Starlight Stays India...</div>
         </main>
       </div>
     </div>
 
-    <!-- Authentication Modal (Login + Guest Registration) -->
+    <!-- Auth Modal -->
     <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="auth-modal-title">Sign In to Starlight Stays</h3>
+          <h3 id="auth-modal-title">Starlight Stays & Resorts — Account</h3>
           <button id="btn-close-auth" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
         <div class="modal-body">
           <div style="display: flex; gap: 8px; margin-bottom: 14px;">
             <button type="button" id="tab-login-btn" class="btn btn-sm btn-primary" style="flex: 1;">Sign In</button>
-            <button type="button" id="tab-register-btn" class="btn btn-sm btn-secondary" style="flex: 1;">Register Guest</button>
+            <button type="button" id="tab-register-btn" class="btn btn-sm btn-secondary" style="flex: 1;">Register Customer</button>
           </div>
-
           <div id="auth-error" class="alert-error hidden"></div>
 
           <form id="login-form">
             <div class="form-group">
-              <label class="form-label" for="login-role-preset">Role Preset (Development Testing)</label>
+              <label class="form-label" for="login-role-preset">Role Preset (Jury / Dev Testing)</label>
               <select id="login-role-preset" class="form-input">
                 <option value="">-- Select Role --</option>
                 <option value="admin|password">SUPER_ADMIN (admin)</option>
@@ -94,7 +96,7 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label" for="login-username">Username or Email</label>
+              <label class="form-label" for="login-username">Email, Mobile (+91) or Username</label>
               <input id="login-username" class="form-input" value="admin" required />
             </div>
             <div class="form-group">
@@ -107,25 +109,29 @@
           <form id="register-form" class="hidden">
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label" for="reg-username">Username</label>
-                <input id="reg-username" class="form-input" required minlength="3" />
-              </div>
-              <div class="form-group">
                 <label class="form-label" for="reg-fullname">Full Name</label>
-                <input id="reg-fullname" class="form-input" required />
+                <input id="reg-fullname" class="form-input" placeholder="e.g. Rahul Kumar" required />
               </div>
               <div class="form-group">
-                <label class="form-label" for="reg-email">Email</label>
-                <input id="reg-email" type="email" class="form-input" required />
+                <label class="form-label" for="reg-email">Email Address</label>
+                <input id="reg-email" type="email" class="form-input" placeholder="rahul@example.in" required />
               </div>
               <div class="form-group">
-                <label class="form-label" for="reg-phone">Phone</label>
-                <input id="reg-phone" class="form-input" />
+                <label class="form-label" for="reg-phone">Indian Mobile (+91)</label>
+                <input id="reg-phone" class="form-input" placeholder="+91 9876543210" required />
               </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="reg-password">Password (min 6 characters)</label>
-              <input id="reg-password" type="password" class="form-input" required minlength="6" />
+              <div class="form-group">
+                <label class="form-label" for="reg-username">Username</label>
+                <input id="reg-username" class="form-input" placeholder="rahul_k" required minlength="3" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reg-password">Password (min 6 chars)</label>
+                <input id="reg-password" type="password" class="form-input" required minlength="6" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reg-confirm-password">Confirm Password</label>
+                <input id="reg-confirm-password" type="password" class="form-input" required minlength="6" />
+              </div>
             </div>
             <button type="submit" class="btn btn-primary" style="width: 100%;">Create Guest Account</button>
           </form>
@@ -133,18 +139,33 @@
       </div>
     </div>
 
-    <!-- Create Booking Modal -->
+    <!-- Room Details Modal -->
+    <div id="room-details-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rd-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="rd-title">Hotel & Suite Details</h3>
+          <button id="btn-close-rd" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
+        </div>
+        <div id="rd-body" class="modal-body"></div>
+        <div class="modal-footer">
+          <button id="btn-rd-close-footer" class="btn btn-secondary">Close</button>
+          <button id="btn-rd-book" class="btn btn-primary">Book This Suite</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Booking Modal (INR Breakdown + Demo Payment Notice) -->
     <div id="booking-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="booking-modal-title">New Room Reservation</h3>
+          <h3 id="booking-modal-title">Confirm Hotel Reservation</h3>
           <button id="btn-close-booking" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
         <form id="booking-form">
           <div class="modal-body">
             <div id="booking-error" class="alert-error hidden"></div>
             <div class="form-group">
-              <label class="form-label" for="bk-room-select">Suite / Room</label>
+              <label class="form-label" for="bk-room-select">Hotel & Room Category</label>
               <select id="bk-room-select" class="form-input" required></select>
             </div>
             <div class="form-grid">
@@ -159,21 +180,24 @@
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label class="form-label" for="bk-guest-name">Guest Name</label>
+                <label class="form-label" for="bk-guest-name">Primary Guest Name</label>
                 <input id="bk-guest-name" class="form-input" required />
               </div>
               <div class="form-group">
-                <label class="form-label" for="bk-guests">Guests</label>
+                <label class="form-label" for="bk-guests">Total Guests</label>
                 <input id="bk-guests" type="number" min="1" max="8" value="2" class="form-input" required />
               </div>
             </div>
-            <div id="bk-price-summary" class="card" style="background: var(--surface-alt); font-size: 0.85rem;">
-              Select dates to calculate total with 12% tax.
+            <div id="bk-price-summary" class="card" style="background: var(--surface-alt); font-size: 0.85rem; margin-bottom: 12px;">
+              Select dates to view INR price breakdown.
+            </div>
+            <div id="bk-demo-notice" class="alert-info">
+              Demonstration / Pending Payment Gateway Integration (Razorpay / Cashfree / PayU Ready). No real money is charged.
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" id="btn-cancel-booking-modal" class="btn btn-secondary">Cancel</button>
-            <button type="submit" id="btn-submit-booking" class="btn btn-primary">Confirm Reservation</button>
+            <button type="submit" id="btn-submit-booking" class="btn btn-primary">Confirm Demo Booking</button>
           </div>
         </form>
       </div>
@@ -183,12 +207,10 @@
     <div id="notifications-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="notif-modal-title">Notifications & VIP Vouchers</h3>
+          <h3 id="notif-modal-title">Vouchers & Notifications</h3>
           <button id="btn-close-notifications" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
-        <div id="notifications-body" class="modal-body">
-          <div class="state-box">Loading notifications...</div>
-        </div>
+        <div id="notifications-body" class="modal-body"></div>
       </div>
     </div>
 
@@ -201,7 +223,7 @@
         </div>
         <div id="chat-messages" class="modal-body" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;"></div>
         <form id="chat-form" class="modal-footer" style="justify-content: stretch;">
-          <input id="chat-input" class="form-input" placeholder="Ask about dining, spa, wine, or transfers..." required style="flex: 1;" />
+          <input id="chat-input" class="form-input" placeholder="Ask about dining, airport transfer, or local sightseeing..." required style="flex: 1;" />
           <button type="submit" class="btn btn-primary">Send</button>
         </form>
       </div>

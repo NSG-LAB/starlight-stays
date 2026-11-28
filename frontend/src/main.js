@@ -1,5 +1,6 @@
 import './index.css';
-import { getNavItemsForRole, renderRoleView } from './dashboards.js';
+import { getNavItemsForRole, renderRoleView, trackRecentlyViewed } from './dashboards.js';
+import { getLang, setLang, t, formatINR, formatDateDDMMYYYY, validateIndianMobile } from './i18n.js';
 import {
   loginJson,
   registerGuest,
@@ -19,6 +20,7 @@ import { connectWebSocket, disconnectWebSocket, onPaymentEvent, onConnectionStat
 
 let activeView = '';
 let cachedRooms = [];
+let pendingSearchFilter = {};
 
 const sidebar = document.getElementById('app-sidebar');
 const sidebarNav = document.getElementById('sidebar-nav');
@@ -30,6 +32,7 @@ const navRoleBadge = document.getElementById('nav-role-badge');
 const btnOpenLogin = document.getElementById('btn-open-login');
 const btnLogout = document.getElementById('btn-logout');
 const btnNewBooking = document.getElementById('btn-new-booking');
+const langSelect = document.getElementById('lang-select');
 
 const authModal = document.getElementById('auth-modal');
 const authError = document.getElementById('auth-error');
@@ -38,6 +41,7 @@ const registerForm = document.getElementById('register-form');
 const bookingModal = document.getElementById('booking-modal');
 const bookingForm = document.getElementById('booking-form');
 const bookingError = document.getElementById('booking-error');
+const roomDetailsModal = document.getElementById('room-details-modal');
 const notifModal = document.getElementById('notifications-modal');
 const chatModal = document.getElementById('chat-modal');
 
@@ -50,10 +54,21 @@ function toast(message, type = 'info') {
   setTimeout(() => el.remove(), 3500);
 }
 
+function navigateTo(viewId, searchFilter = {}) {
+  activeView = viewId;
+  pendingSearchFilter = searchFilter;
+  updateShell();
+}
+
 function updateShell() {
   const authed = isAuthenticated();
   const user = getCurrentUser() || 'Guest';
   const role = authed ? getCurrentRole() : 'GUEST';
+
+  document.getElementById('brand-sub').textContent = t('brandSub');
+  btnOpenLogin.textContent = t('signIn');
+  btnLogout.textContent = t('signOut');
+  document.getElementById('bk-demo-notice').textContent = t('demoPaymentNotice');
 
   navUsername.textContent = user;
   navAvatar.textContent = user.charAt(0).toUpperCase();
@@ -78,24 +93,55 @@ function updateShell() {
   sidebarNav.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => {
       activeView = btn.dataset.view;
+      pendingSearchFilter = {};
       sidebar.classList.remove('open');
       updateShell();
     });
   });
 
   const currentItem = navItems.find(i => i.id === activeView);
-  pageTitle.textContent = currentItem ? currentItem.label : 'Dashboard';
-  renderRoleView(activeView, viewContainer, { openBookingModal, toast });
+  pageTitle.textContent = currentItem ? currentItem.label : 'Discover India';
+  renderRoleView(activeView, viewContainer, {
+    openBookingModal,
+    openRoomDetailsModal,
+    navigateTo,
+    searchFilter: pendingSearchFilter,
+    toast,
+  });
+}
+
+async function openRoomDetailsModal(roomId) {
+  if (!cachedRooms.length) cachedRooms = await fetchRooms().catch(() => []);
+  const r = cachedRooms.find(item => item.id === Number(roomId));
+  if (!r) return;
+  trackRecentlyViewed(r.id);
+
+  document.getElementById('rd-title').textContent = r.propertyName;
+  document.getElementById('rd-body').innerHTML = `
+    <div style="margin-bottom:10px;">
+      <span class="badge badge-gold">${r.hotelCategory || 'Luxury Hotels'}</span>
+      <span class="badge badge-info">${r.roomType}</span>
+      <span class="badge">${'★'.repeat(r.starRating || 5)}</span>
+    </div>
+    <p style="margin:6px 0; font-size:0.88rem;"><strong>Location:</strong> ${r.address ? r.address + ', ' : ''}${r.city}, ${r.state} ${r.pinCode ? '- ' + r.pinCode : ''}</p>
+    <p style="margin:6px 0; font-size:0.88rem;"><strong>Guest Rating:</strong> ★ ${r.guestRating || 4.8} / 5.0</p>
+    <p style="margin:6px 0; font-size:0.88rem;"><strong>Amenities:</strong> ${r.amenities || 'Free Wi-Fi, Air Conditioning'}</p>
+    <p style="margin:10px 0 0; font-size:1.15rem; font-weight:700; color:var(--navy);">${formatINR(r.nightlyRate)} / night <span style="font-size:0.78rem; font-weight:400;">+ 12% GST</span></p>
+  `;
+  const bookBtn = document.getElementById('btn-rd-book');
+  bookBtn.onclick = () => {
+    roomDetailsModal.classList.add('hidden');
+    openBookingModal(r.id);
+  };
+  roomDetailsModal.classList.remove('hidden');
 }
 
 async function openBookingModal(preselectedRoomId = null) {
   bookingError.classList.add('hidden');
-  if (!cachedRooms.length) {
-    cachedRooms = await fetchRooms().catch(() => []);
-  }
+  if (!cachedRooms.length) cachedRooms = await fetchRooms().catch(() => []);
   const select = document.getElementById('bk-room-select');
   select.innerHTML = cachedRooms.filter(r => r.available).map(r =>
-    `<option value="${r.id}" data-rate="${r.nightlyRate}">${r.propertyName} — $${r.nightlyRate}/night</option>`
+    `<option value="${r.id}" data-rate="${r.nightlyRate}">${r.propertyName} (${r.city || 'India'}) — ${formatINR(r.nightlyRate)}/night</option>`
   ).join('');
   if (preselectedRoomId) select.value = String(preselectedRoomId);
 
@@ -112,18 +158,33 @@ async function openBookingModal(preselectedRoomId = null) {
 function updatePriceSummary() {
   const select = document.getElementById('bk-room-select');
   const rate = Number(select.selectedOptions[0]?.dataset.rate || 0);
-  const d1 = new Date(document.getElementById('bk-checkin').value);
-  const d2 = new Date(document.getElementById('bk-checkout').value);
+  const cinStr = document.getElementById('bk-checkin').value;
+  const coutStr = document.getElementById('bk-checkout').value;
+  const d1 = new Date(cinStr);
+  const d2 = new Date(coutStr);
   const nights = Math.max(0, Math.round((d2 - d1) / 86400000));
   const summary = document.getElementById('bk-price-summary');
   if (!nights || !rate) {
     summary.textContent = 'Select valid check-in and check-out dates.';
     return;
   }
-  const sub = rate * nights;
-  const tax = +(sub * 0.12).toFixed(2);
-  summary.innerHTML = `${nights} night(s) &times; $${rate} = $${sub.toFixed(2)} + $${tax.toFixed(2)} tax (12%) = <strong>$${(sub + tax).toFixed(2)}</strong>`;
+  const base = rate * nights;
+  const tax = Math.round(base * 0.12);
+  const total = base + tax;
+  summary.innerHTML = `
+    <div><strong>Stay:</strong> ${formatDateDDMMYYYY(cinStr)} &rarr; ${formatDateDDMMYYYY(coutStr)} (${nights} night${nights > 1 ? 's' : ''})</div>
+    <div><strong>Room Price:</strong> ${formatINR(base)} (${formatINR(rate)} &times; ${nights})</div>
+    <div><strong>Taxes &amp; GST (12%):</strong> ${formatINR(tax)}</div>
+    <div style="margin-top:4px; font-size:0.95rem; color:var(--navy);"><strong>Total Payable: ${formatINR(total)}</strong></div>
+  `;
 }
+
+// Language Switcher
+langSelect.value = getLang();
+langSelect.addEventListener('change', () => {
+  setLang(langSelect.value);
+  updateShell();
+});
 
 // Event Listeners
 document.getElementById('btn-toggle-sidebar').addEventListener('click', () => sidebar.classList.add('open'));
@@ -134,6 +195,8 @@ btnLogout.addEventListener('click', () => { logout(); disconnectWebSocket(); toa
 btnNewBooking.addEventListener('click', () => openBookingModal());
 document.getElementById('btn-close-booking').addEventListener('click', () => bookingModal.classList.add('hidden'));
 document.getElementById('btn-cancel-booking-modal').addEventListener('click', () => bookingModal.classList.add('hidden'));
+document.getElementById('btn-close-rd').addEventListener('click', () => roomDetailsModal.classList.add('hidden'));
+document.getElementById('btn-rd-close-footer').addEventListener('click', () => roomDetailsModal.classList.add('hidden'));
 
 document.getElementById('tab-login-btn').addEventListener('click', () => {
   loginForm.classList.remove('hidden');
@@ -159,7 +222,7 @@ loginForm.addEventListener('submit', async e => {
   try {
     const res = await loginJson(document.getElementById('login-username').value.trim(), document.getElementById('login-password').value);
     authModal.classList.add('hidden');
-    toast(`Signed in as ${res.username} (${res.role})`, 'success');
+    toast(`Namaste ${res.username}! (${res.role})`, 'success');
     connectWebSocket();
   } catch (err) {
     authError.textContent = err.message;
@@ -170,16 +233,31 @@ loginForm.addEventListener('submit', async e => {
 registerForm.addEventListener('submit', async e => {
   e.preventDefault();
   authError.classList.add('hidden');
+  const pass = document.getElementById('reg-password').value;
+  const confirm = document.getElementById('reg-confirm-password').value;
+  const phone = document.getElementById('reg-phone').value.trim();
+
+  if (pass !== confirm) {
+    authError.textContent = 'Passwords do not match.';
+    authError.classList.remove('hidden');
+    return;
+  }
+  if (!validateIndianMobile(phone)) {
+    authError.textContent = 'Please enter a valid 10-digit Indian mobile number (+91).';
+    authError.classList.remove('hidden');
+    return;
+  }
+
   try {
     const res = await registerGuest({
       username: document.getElementById('reg-username').value.trim(),
       fullName: document.getElementById('reg-fullname').value.trim(),
       email: document.getElementById('reg-email').value.trim(),
-      phone: document.getElementById('reg-phone').value.trim(),
-      password: document.getElementById('reg-password').value,
+      phone,
+      password: pass,
     });
     authModal.classList.add('hidden');
-    toast(`Welcome ${res.username}! Account created.`, 'success');
+    toast(`Welcome ${res.fullName || res.username}! Account created.`, 'success');
     connectWebSocket();
   } catch (err) {
     authError.textContent = err.message;
@@ -205,7 +283,7 @@ bookingForm.addEventListener('submit', async e => {
       guestCount: document.getElementById('bk-guests').value,
     });
     bookingModal.classList.add('hidden');
-    toast(`Reservation #${bk.id} confirmed!`, 'success');
+    toast(`Demo Reservation #${bk.id} confirmed! Total: ${formatINR(bk.totalAmount)}`, 'success');
     updateShell();
   } catch (err) {
     bookingError.textContent = err.message;
@@ -229,7 +307,7 @@ document.getElementById('btn-open-notifications').addEventListener('click', asyn
         </div>
         <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">${n.message || ''}</div>
       </div>
-    `).join('') : '<div class="state-box">No notifications yet.</div>';
+    `).join('') : '<div class="state-box">No vouchers yet.</div>';
     body.querySelectorAll('.dl-vchr').forEach(b => b.addEventListener('click', () => downloadVoucherPdf(b.dataset.id)));
   } catch (err) {
     body.innerHTML = `<div class="alert-error">${err.message}</div>`;
@@ -242,7 +320,7 @@ async function loadChat() {
   const box = document.getElementById('chat-messages');
   const msgs = await fetchChatHistory(chatChannel()).catch(() => []);
   box.innerHTML = msgs.length ? msgs.map(m => `
-    <div class="card" style="padding:8px 12px; background:${m.senderRole === 'BUTLER_BOT' ? 'var(--surface-alt)' : 'rgba(59,130,246,0.15)'};">
+    <div class="card" style="padding:8px 12px; background:${m.senderRole === 'BUTLER_BOT' ? 'var(--surface-alt)' : '#eff6ff'};">
       <div style="font-size:0.72rem; color:var(--text-muted);">${m.sender}</div>
       <div style="font-size:0.86rem;">${m.content}</div>
     </div>

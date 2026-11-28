@@ -34,7 +34,8 @@ public class RoomController {
     @Value("${eureka.instance.instance-id:${spring.application.name}:${server.port}}")
     private String instanceId;
 
-    public RoomController(RoomRepository roomRepository, RoomTypeRepository roomTypeRepository, RestTemplate restTemplate) {
+    public RoomController(RoomRepository roomRepository, RoomTypeRepository roomTypeRepository,
+            RestTemplate restTemplate) {
         this.roomRepository = roomRepository;
         this.roomTypeRepository = roomTypeRepository;
         this.restTemplate = restTemplate;
@@ -44,7 +45,8 @@ public class RoomController {
         String host = "unknown";
         try {
             host = InetAddress.getLocalHost().getHostName();
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         String id = instanceId + "@" + host;
         if (response != null) {
             response.setHeader("X-Instance-Id", id);
@@ -73,15 +75,37 @@ public class RoomController {
     @GetMapping("/rooms/availability")
     public ResponseEntity<?> getAvailableRoomsQuery(
             @RequestParam(required = false) String propertyName,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) String checkIn,
             @RequestParam(required = false) String checkOut,
             HttpServletResponse response) {
         String inst = resolvedInstanceId(response);
-        log.info("GET /api/rooms/availability ({} to {}) handled by [{}]", checkIn, checkOut, inst);
+        log.info("GET /api/rooms/availability (city={}, {} to {}) handled by [{}]", city, checkIn, checkOut, inst);
 
         List<Room> candidates = (propertyName != null && !propertyName.trim().isEmpty())
                 ? roomRepository.findByPropertyNameAndIsAvailableTrue(propertyName)
                 : roomRepository.findByIsAvailableTrueAndDeletedAtIsNull();
+
+        if (city != null && !city.isBlank()) {
+            String c = city.trim().toLowerCase();
+            candidates = candidates.stream().filter(r ->
+                    (r.getCity() != null && r.getCity().toLowerCase().contains(c)) ||
+                    (r.getPropertyName() != null && r.getPropertyName().toLowerCase().contains(c)) ||
+                    (r.getState() != null && r.getState().toLowerCase().contains(c))).toList();
+        }
+        if (category != null && !category.isBlank()) {
+            candidates = candidates.stream().filter(r ->
+                    r.getHotelCategory() != null && r.getHotelCategory().equalsIgnoreCase(category.trim())).toList();
+        }
+        if (minPrice != null) {
+            candidates = candidates.stream().filter(r -> r.getNightlyRate() != null && r.getNightlyRate().compareTo(minPrice) >= 0).toList();
+        }
+        if (maxPrice != null) {
+            candidates = candidates.stream().filter(r -> r.getNightlyRate() != null && r.getNightlyRate().compareTo(maxPrice) <= 0).toList();
+        }
 
         if (checkIn != null && !checkIn.isBlank() && checkOut != null && !checkOut.isBlank()) {
             LocalDate inDate = LocalDate.parse(checkIn);
@@ -91,7 +115,8 @@ public class RoomController {
             }
             try {
                 Long[] bookedIds = restTemplate.getForObject(
-                        "http://BOOKING-SERVICE/api/bookings/unavailable-rooms?checkIn=" + checkIn + "&checkOut=" + checkOut,
+                        "http://BOOKING-SERVICE/api/bookings/unavailable-rooms?checkIn=" + checkIn + "&checkOut="
+                                + checkOut,
                         Long[].class);
                 if (bookedIds != null && bookedIds.length > 0) {
                     Set<Long> excluded = new HashSet<>(Arrays.asList(bookedIds));
@@ -122,31 +147,46 @@ public class RoomController {
 
     @CacheEvict(value = "rooms", allEntries = true)
     @PostMapping("/rooms")
-    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER"})
+    @RequireRole({ "SUPER_ADMIN", "HOTEL_MANAGER" })
     public Room addRoom(@RequestBody Room room) {
-        if (room.getRoomStatus() == null) room.setRoomStatus("AVAILABLE");
+        if (room.getRoomStatus() == null)
+            room.setRoomStatus("AVAILABLE");
         return roomRepository.save(room);
     }
 
     @CacheEvict(value = "rooms", allEntries = true)
     @PutMapping("/rooms/{id}")
-    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER"})
+    @RequireRole({ "SUPER_ADMIN", "HOTEL_MANAGER" })
     public ResponseEntity<Room> updateRoom(@PathVariable Long id, @RequestBody Map<String, Object> updates) {
         return roomRepository.findById(id).map(room -> {
-            if (updates.containsKey("propertyName")) room.setPropertyName((String) updates.get("propertyName"));
-            if (updates.containsKey("roomType")) room.setRoomType((String) updates.get("roomType"));
-            if (updates.containsKey("nightlyRate")) room.setNightlyRate(new BigDecimal(String.valueOf(updates.get("nightlyRate"))));
-            if (updates.containsKey("roomNumber")) room.setRoomNumber((String) updates.get("roomNumber"));
-            if (updates.containsKey("floorNumber")) room.setFloorNumber(Integer.valueOf(String.valueOf(updates.get("floorNumber"))));
-            if (updates.containsKey("available")) room.setAvailable(Boolean.parseBoolean(String.valueOf(updates.get("available"))));
-            if (updates.containsKey("roomStatus")) room.setRoomStatus((String) updates.get("roomStatus"));
+            if (updates.containsKey("propertyName"))
+                room.setPropertyName((String) updates.get("propertyName"));
+            if (updates.containsKey("roomType"))
+                room.setRoomType((String) updates.get("roomType"));
+            if (updates.containsKey("nightlyRate"))
+                room.setNightlyRate(new BigDecimal(String.valueOf(updates.get("nightlyRate"))));
+            if (updates.containsKey("roomNumber"))
+                room.setRoomNumber((String) updates.get("roomNumber"));
+            if (updates.containsKey("floorNumber"))
+                room.setFloorNumber(Integer.valueOf(String.valueOf(updates.get("floorNumber"))));
+            if (updates.containsKey("available"))
+                room.setAvailable(Boolean.parseBoolean(String.valueOf(updates.get("available"))));
+            if (updates.containsKey("roomStatus"))
+                room.setRoomStatus((String) updates.get("roomStatus"));
+            if (updates.containsKey("city")) room.setCity((String) updates.get("city"));
+            if (updates.containsKey("state")) room.setState((String) updates.get("state"));
+            if (updates.containsKey("address")) room.setAddress((String) updates.get("address"));
+            if (updates.containsKey("pinCode")) room.setPinCode((String) updates.get("pinCode"));
+            if (updates.containsKey("hotelCategory")) room.setHotelCategory((String) updates.get("hotelCategory"));
+            if (updates.containsKey("starRating")) room.setStarRating(Integer.valueOf(String.valueOf(updates.get("starRating"))));
+            if (updates.containsKey("amenities")) room.setAmenities((String) updates.get("amenities"));
             return ResponseEntity.ok(roomRepository.save(room));
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @CacheEvict(value = "rooms", allEntries = true)
     @DeleteMapping("/rooms/{id}")
-    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER"})
+    @RequireRole({ "SUPER_ADMIN", "HOTEL_MANAGER" })
     public ResponseEntity<?> deleteRoom(@PathVariable Long id) {
         return roomRepository.findById(id).map(room -> {
             room.setDeletedAt(LocalDateTime.now());
@@ -159,7 +199,7 @@ public class RoomController {
 
     @CacheEvict(value = "rooms", allEntries = true)
     @PutMapping("/rooms/{id}/status")
-    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER", "RECEPTIONIST", "HOUSEKEEPING_STAFF", "MAINTENANCE_STAFF"})
+    @RequireRole({ "SUPER_ADMIN", "HOTEL_MANAGER", "RECEPTIONIST", "HOUSEKEEPING_STAFF", "MAINTENANCE_STAFF" })
     public ResponseEntity<Room> updateRoomStatus(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
         return roomRepository.findById(id).map(room -> {
             String status = String.valueOf(payload.getOrDefault("roomStatus", room.getRoomStatus())).toUpperCase();
@@ -179,7 +219,7 @@ public class RoomController {
     }
 
     @PostMapping("/room-types")
-    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER"})
+    @RequireRole({ "SUPER_ADMIN", "HOTEL_MANAGER" })
     public RoomType createRoomType(@RequestBody RoomType rt) {
         return roomTypeRepository.save(rt);
     }

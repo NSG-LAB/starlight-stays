@@ -9,6 +9,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
     Optional<User> findByEmail(String email);
     Optional<User> findByUsernameOrEmail(String username, String email);
+    Optional<User> findByUsernameOrEmailOrPhone(String username, String email, String phone);
     List<User> findByDeletedAtIsNull();
     List<User> findByRoleEntityRoleNameAndDeletedAtIsNull(String roleName);
 }

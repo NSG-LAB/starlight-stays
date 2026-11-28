@@ -49,7 +49,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<String> login(@RequestParam String username, @RequestParam String password,
             HttpServletRequest request) {
-        Optional<User> opt = userRepository.findByUsernameOrEmail(username, username);
+        Optional<User> opt = userRepository.findByUsernameOrEmailOrPhone(username, username, username);
         if (opt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
         }
@@ -75,7 +75,7 @@ public class AuthController {
     public ResponseEntity<?> loginJson(@RequestBody Map<String, String> credentials, HttpServletRequest request) {
         String identifier = credentials.getOrDefault("username", credentials.getOrDefault("email", "")).trim();
         String password = credentials.getOrDefault("password", "");
-        Optional<User> opt = userRepository.findByUsernameOrEmail(identifier, identifier);
+        Optional<User> opt = userRepository.findByUsernameOrEmailOrPhone(identifier, identifier, identifier);
         if (opt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Invalid username/email or password"));

@@ -609,10 +609,14 @@ export async function deleteRoom(roomId) {
   return res.json();
 }
 
-export async function searchRoomAvailability(checkIn, checkOut) {
+export async function searchRoomAvailability({ checkIn, checkOut, city, category, minPrice, maxPrice } = {}) {
   const q = new URLSearchParams();
   if (checkIn) q.set('checkIn', checkIn);
   if (checkOut) q.set('checkOut', checkOut);
+  if (city) q.set('city', city);
+  if (category) q.set('category', category);
+  if (minPrice) q.set('minPrice', minPrice);
+  if (maxPrice) q.set('maxPrice', maxPrice);
   const res = await apiRequest(`/api/rooms/availability?${q.toString()}`);
   if (!res.ok) throw new Error('Failed to check room availability');
   return res.json();

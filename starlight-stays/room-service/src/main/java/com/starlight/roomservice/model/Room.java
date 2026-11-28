@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "room")
 public class Room implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -31,6 +31,33 @@ public class Room implements Serializable {
 
     @Column(name = "floor_number", nullable = false)
     private Integer floorNumber = 1;
+
+    @Column(length = 100)
+    private String city = "Hyderabad";
+
+    @Column(length = 100)
+    private String state = "Telangana";
+
+    @Column(length = 255)
+    private String address;
+
+    @Column(name = "pin_code", length = 12)
+    private String pinCode;
+
+    @Column(name = "hotel_category", length = 64)
+    private String hotelCategory = "Luxury Hotels";
+
+    @Column(name = "star_rating")
+    private Integer starRating = 5;
+
+    @Column(length = 500)
+    private String amenities = "Free Wi-Fi,Air Conditioning,Restaurant,Parking";
+
+    @Column(name = "guest_rating")
+    private Double guestRating = 4.8;
+
+    @Column(name = "is_demo_data", nullable = false)
+    private boolean isDemoData = true;
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
@@ -58,6 +85,24 @@ public class Room implements Serializable {
     public void setRoomStatus(String roomStatus) { this.roomStatus = roomStatus; }
     public Integer getFloorNumber() { return floorNumber; }
     public void setFloorNumber(Integer floorNumber) { this.floorNumber = floorNumber; }
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
+    public String getPinCode() { return pinCode; }
+    public void setPinCode(String pinCode) { this.pinCode = pinCode; }
+    public String getHotelCategory() { return hotelCategory; }
+    public void setHotelCategory(String hotelCategory) { this.hotelCategory = hotelCategory; }
+    public Integer getStarRating() { return starRating; }
+    public void setStarRating(Integer starRating) { this.starRating = starRating; }
+    public String getAmenities() { return amenities; }
+    public void setAmenities(String amenities) { this.amenities = amenities; }
+    public Double getGuestRating() { return guestRating; }
+    public void setGuestRating(Double guestRating) { this.guestRating = guestRating; }
+    public boolean isDemoData() { return isDemoData; }
+    public void setDemoData(boolean demoData) { isDemoData = demoData; }
     public LocalDateTime getDeletedAt() { return deletedAt; }
     public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

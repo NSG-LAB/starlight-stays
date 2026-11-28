@@ -22,14 +22,18 @@ public class RoomDataSeeder {
             HousekeepingTaskRepository housekeepingTaskRepository,
             MaintenanceRequestRepository maintenanceRequestRepository) {
         return args -> {
-            // 1. Seed Room Types
+            // 1. Seed Indian Room Types
             Map<String, RoomType> types = new java.util.LinkedHashMap<>();
             List<Object[]> typeDefs = List.of(
-                new Object[]{"Penthouse", "Panoramic sky penthouse with private observatory & heated plunge pool", 4, new BigDecimal("850.00")},
-                new Object[]{"Villa", "Architectural horizon villa with glass infinity pool & heli-pad access", 4, new BigDecimal("620.00")},
-                new Object[]{"Chalet", "Alpine sky chalet with Northern Lights roof & Nordic sauna", 3, new BigDecimal("490.00")},
-                new Object[]{"Studio", "Executive modern suite with smart automation & skyline balcony", 2, new BigDecimal("280.00")},
-                new Object[]{"Bungalow", "Waterfront lagoon bungalow with glass floor & private yacht dock", 2, new BigDecimal("540.00")}
+                new Object[]{"Single Room", "Cozy solo accommodation with study desk & high-speed Wi-Fi", 1, new BigDecimal("2200.00")},
+                new Object[]{"Double Room", "Comfortable queen-bed room for couples & business travellers", 2, new BigDecimal("3500.00")},
+                new Object[]{"Twin Room", "Two separate single beds ideal for friends & corporate colleagues", 2, new BigDecimal("3600.00")},
+                new Object[]{"Deluxe Room", "Spacious deluxe room with city/garden view & breakfast", 2, new BigDecimal("4800.00")},
+                new Object[]{"Executive Room", "Corporate executive room with lounge access & workspace", 2, new BigDecimal("6200.00")},
+                new Object[]{"Premium Room", "Elevated premium room with balcony & luxury bath amenities", 3, new BigDecimal("7800.00")},
+                new Object[]{"Family Room", "Interconnected spacious family room for 4 guests", 4, new BigDecimal("8500.00")},
+                new Object[]{"Suite", "Separate living & dining suite with curated Indian hospitality", 4, new BigDecimal("11500.00")},
+                new Object[]{"Presidential Suite", "Flagship royal suite with private terrace & butler service", 4, new BigDecimal("18500.00")}
             );
             for (Object[] def : typeDefs) {
                 String name = (String) def[0];
@@ -38,41 +42,51 @@ public class RoomDataSeeder {
                 types.put(name, rt);
             }
 
-            // 2. Seed Rooms if empty, or enrich existing rooms with roomNumber / roomTypeEntity / floorNumber
-            if (roomRepository.count() == 0) {
-                createRoom(roomRepository, "The Celestial Penthouse", types.get("Penthouse"), new BigDecimal("850.00"), "101", 10);
-                createRoom(roomRepository, "Nebula Horizon Villa", types.get("Villa"), new BigDecimal("620.00"), "102", 2);
-                createRoom(roomRepository, "Aurora Sky Chalet", types.get("Chalet"), new BigDecimal("490.00"), "201", 5);
-                createRoom(roomRepository, "Astral Balcony Suite", types.get("Studio"), new BigDecimal("280.00"), "202", 3);
-                createRoom(roomRepository, "Waterfront Starlight Bungalow", types.get("Bungalow"), new BigDecimal("540.00"), "301", 1);
-                createRoom(roomRepository, "Supernova Presidential Estate", types.get("Penthouse"), new BigDecimal("1200.00"), "401", 12);
+            // 2. Seed or Upgrade First 6 Rooms to Indian Demonstration Properties (preserving IDs 1-6)
+            List<Object[]> indiaCore = List.of(
+                new Object[]{"Starlight Banjara Crest (Demo)", "Suite", "11500.00", "101", 8, "Hyderabad", "Telangana", "Road No. 12, Banjara Hills", "500034", "Luxury Hotels", 5, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Swimming Pool,Restaurant,Airport Transfer", 4.9},
+                new Object[]{"Starlight Calangute Cove (Demo)", "Premium Room", "7800.00", "102", 2, "Goa", "Goa", "Calangute Beach Road, North Goa", "403516", "Beach Resorts", 5, "Free Wi-Fi,Free Breakfast,Air Conditioning,Swimming Pool,Restaurant,Family-Friendly", 4.8},
+                new Object[]{"Starlight Amer Haveli (Demo)", "Deluxe Room", "6500.00", "201", 3, "Jaipur", "Rajasthan", "Amer Fort Road, Pink City", "302002", "Heritage Hotels", 5, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Restaurant,Family-Friendly", 4.9},
+                new Object[]{"Starlight HITEC Executive (Demo)", "Executive Room", "4200.00", "202", 5, "Hyderabad", "Telangana", "Madhapur, HITEC City", "500081", "Business Hotels", 4, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Airport Transfer", 4.6},
+                new Object[]{"Starlight RK Beach Retreat (Demo)", "Family Room", "5400.00", "301", 4, "Visakhapatnam", "Andhra Pradesh", "Beach Road, Pandurangapuram", "530003", "Resorts", 4, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Swimming Pool,Restaurant,Family-Friendly", 4.7},
+                new Object[]{"Starlight Taj Mahal Palace Wing (Demo)", "Presidential Suite", "18500.00", "401", 10, "Mumbai", "Maharashtra", "Apollo Bunder, Colaba", "400001", "Luxury Hotels", 5, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Swimming Pool,Restaurant,Airport Transfer,Family-Friendly", 5.0}
+            );
+
+            List<Room> existing = roomRepository.findAll().stream()
+                    .sorted(java.util.Comparator.comparing(Room::getId))
+                    .toList();
+            if (existing.isEmpty()) {
+                for (Object[] row : indiaCore) {
+                    saveIndiaRoom(roomRepository, types, row);
+                }
             } else {
-                List<Room> existing = roomRepository.findAll();
-                int idx = 1;
-                for (Room r : existing) {
-                    boolean changed = false;
-                    if (r.getRoomNumber() == null) {
-                        r.setRoomNumber(String.valueOf(100 + idx));
-                        changed = true;
+                for (int i = 0; i < Math.min(existing.size(), indiaCore.size()); i++) {
+                    Room r = existing.get(i);
+                    if (r.getPinCode() == null || !r.getPropertyName().contains("(Demo)")) {
+                        applyIndiaRow(r, types, indiaCore.get(i));
+                        roomRepository.save(r);
                     }
-                    if (r.getFloorNumber() == null) {
-                        r.setFloorNumber(idx);
-                        changed = true;
-                    }
-                    if (r.getRoomStatus() == null) {
-                        r.setRoomStatus(r.isAvailable() ? "AVAILABLE" : "OCCUPIED");
-                        changed = true;
-                    }
-                    if (r.getRoomTypeEntity() == null && r.getRoomType() != null && types.containsKey(r.getRoomType())) {
-                        r.setRoomTypeEntity(types.get(r.getRoomType()));
-                        changed = true;
-                    }
-                    if (changed) roomRepository.save(r);
-                    idx++;
                 }
             }
 
-            // 3. Seed sample Housekeeping & Maintenance tasks if empty
+            // 3. Seed Additional Indian Destinations (if < 12 properties)
+            if (roomRepository.count() < 12) {
+                List<Object[]> extraIndia = List.of(
+                    new Object[]{"Starlight Benz Circle Inn (Demo)", "Double Room", "2400.00", "105", 2, "Vijayawada", "Andhra Pradesh", "MG Road, Benz Circle", "520010", "Budget Hotels", 3, "Free Wi-Fi,Air Conditioning,Parking,Family-Friendly", 4.4},
+                    new Object[]{"Starlight Indiranagar Boutique (Demo)", "Deluxe Room", "5200.00", "205", 4, "Bengaluru", "Karnataka", "100 Feet Road, Indiranagar", "560038", "Boutique Hotels", 4, "Free Wi-Fi,Free Breakfast,Air Conditioning,Restaurant,Pet-Friendly", 4.7},
+                    new Object[]{"Starlight Marina Breeze (Demo)", "Twin Room", "3800.00", "305", 3, "Chennai", "Tamil Nadu", "Mylapore, Near Marina Beach", "600004", "Standard Hotels", 4, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Restaurant", 4.5},
+                    new Object[]{"Starlight Connaught Residency (Demo)", "Executive Room", "6100.00", "405", 6, "Delhi", "Delhi NCR", "Connaught Place, Outer Circle", "110001", "Business Hotels", 4, "Free Wi-Fi,Free Breakfast,Air Conditioning,Parking,Restaurant,Airport Transfer", 4.6},
+                    new Object[]{"Starlight Fort Kochi Homestay (Demo)", "Double Room", "3200.00", "108", 1, "Kochi", "Kerala", "Princess Street, Fort Kochi", "682001", "Homestays", 4, "Free Wi-Fi,Free Breakfast,Air Conditioning,Family-Friendly,Pet-Friendly", 4.8},
+                    new Object[]{"Starlight Cedar Mist Manali (Demo)", "Family Room", "4900.00", "208", 2, "Manali", "Himachal Pradesh", "Old Manali Circuit Road", "175131", "Hill Station Resorts", 4, "Free Wi-Fi,Free Breakfast,Parking,Restaurant,Family-Friendly,Pet-Friendly", 4.7},
+                    new Object[]{"Starlight Dashashwamedh Heritage (Demo)", "Single Room", "2600.00", "109", 2, "Varanasi", "Uttar Pradesh", "Dashashwamedh Ghat Road", "221001", "Heritage Hotels", 3, "Free Wi-Fi,Air Conditioning,Restaurant,Family-Friendly", 4.5}
+                );
+                for (Object[] row : extraIndia) {
+                    if (roomRepository.findByRoomNumber((String) row[3]).isEmpty()) {
+                        saveIndiaRoom(roomRepository, types, row);
+                    }
+                }
+            }
+
             List<Room> allRooms = roomRepository.findAll();
             if (!allRooms.isEmpty() && housekeepingTaskRepository.count() == 0) {
                 HousekeepingTask hk = new HousekeepingTask();
@@ -80,7 +94,7 @@ public class RoomDataSeeder {
                 hk.setAssignedStaffId(5L);
                 hk.setAssignedStaffName("Elena Morales");
                 hk.setTaskStatus("CLEAN");
-                hk.setNotes("Morning turndown & sky observatory glass polish completed");
+                hk.setNotes("Morning turndown & suite sanitization completed");
                 housekeepingTaskRepository.save(hk);
             }
             if (allRooms.size() > 3 && maintenanceRequestRepository.count() == 0) {
@@ -90,7 +104,7 @@ public class RoomDataSeeder {
                 mr.setReportedByName("Clara Beaumont");
                 mr.setAssignedTo(8L);
                 mr.setAssignedToName("David Vance");
-                mr.setDescription("Smart thermostat calibration on skyline balcony");
+                mr.setDescription("AC thermostat calibration in HITEC Executive suite");
                 mr.setPriority("LOW");
                 mr.setMaintenanceStatus("OPEN");
                 maintenanceRequestRepository.save(mr);
@@ -98,15 +112,33 @@ public class RoomDataSeeder {
         };
     }
 
-    private void createRoom(RoomRepository repo, String prop, RoomType rt, BigDecimal rate, String num, int floor) {
+    private void saveIndiaRoom(RoomRepository repo, Map<String, RoomType> types, Object[] row) {
         Room r = new Room();
-        r.setPropertyName(prop);
-        r.setRoomTypeEntity(rt);
-        r.setNightlyRate(rate);
+        applyIndiaRow(r, types, row);
         r.setAvailable(true);
-        r.setRoomNumber(num);
-        r.setFloorNumber(floor);
         r.setRoomStatus("AVAILABLE");
         repo.save(r);
+    }
+
+    private void applyIndiaRow(Room r, Map<String, RoomType> types, Object[] row) {
+        r.setPropertyName((String) row[0]);
+        String rtName = (String) row[1];
+        if (types.containsKey(rtName)) {
+            r.setRoomTypeEntity(types.get(rtName));
+        } else {
+            r.setRoomType(rtName);
+        }
+        r.setNightlyRate(new BigDecimal((String) row[2]));
+        if (r.getRoomNumber() == null) r.setRoomNumber((String) row[3]);
+        r.setFloorNumber((Integer) row[4]);
+        r.setCity((String) row[5]);
+        r.setState((String) row[6]);
+        r.setAddress((String) row[7]);
+        r.setPinCode((String) row[8]);
+        r.setHotelCategory((String) row[9]);
+        r.setStarRating((Integer) row[10]);
+        r.setAmenities((String) row[11]);
+        r.setGuestRating((Double) row[12]);
+        r.setDemoData(true);
     }
 }
