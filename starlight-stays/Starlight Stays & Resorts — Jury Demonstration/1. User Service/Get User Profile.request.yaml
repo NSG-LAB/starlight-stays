@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/users/profile"
+method: GET
+headers:
+  Authorization: Bearer {{jwtToken}}
+order: 2000

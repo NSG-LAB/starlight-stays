@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/rooms/{{roomId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "nightlyRate": 10500
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 5000

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/payments/process"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "bookingId": 1,
+      "amount": 4130,
+      "paymentMethod": "UPI_DEMO",
+      "transactionReference": "TX-MANUAL-001"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 1000

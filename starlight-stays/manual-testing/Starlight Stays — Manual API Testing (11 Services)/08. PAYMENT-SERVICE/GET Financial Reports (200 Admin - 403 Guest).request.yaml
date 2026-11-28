@@ -1,0 +1,9 @@
+$kind: http-request
+name: GET Financial Reports (200 Admin / 403 Guest)
+url: "{{gatewayUrl}}/api/payments/reports"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 2000

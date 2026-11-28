@@ -1,0 +1,9 @@
+$kind: collection
+description: Complete Postman collection for User Service, Authentication, Room Service, Booking Service, API Gateway, Security Tests, and Load Balancing.
+variables:
+  baseUrl: http://localhost:8080
+  gatewayUrl: http://localhost:8080
+  jwtToken: ""
+  userId: "1"
+  roomId: "1"
+  bookingId: "1"

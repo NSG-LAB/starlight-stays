@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/rooms/availability?checkIn=2027-01-10&checkOut=2027-01-15"
+method: GET
+queryParams:
+  checkIn: 2027-01-10
+  checkOut: 2027-01-15
+order: 2000

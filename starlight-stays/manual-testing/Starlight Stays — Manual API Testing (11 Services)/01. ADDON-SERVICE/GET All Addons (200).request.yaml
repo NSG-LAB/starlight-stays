@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/addons"
+method: GET
+order: 1000

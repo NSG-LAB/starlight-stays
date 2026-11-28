@@ -1,0 +1,10 @@
+$kind: collection
+description: Manual Postman testing collection organized by all 11 Eureka services. Click Send on each request to execute manually.
+variables:
+  gatewayUrl: http://localhost:8080
+  configUrl: http://localhost:8888
+  eurekaUrl: http://localhost:8761
+  jwtToken: ""
+  userId: "1"
+  roomId: "1"
+  bookingId: "1"

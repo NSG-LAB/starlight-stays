@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/concierge/recommend"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "travelStyle": "OCEANIC",
+      "guestCount": 2,
+      "budgetPreference": "PREMIUM"
+    }
+order: 2000

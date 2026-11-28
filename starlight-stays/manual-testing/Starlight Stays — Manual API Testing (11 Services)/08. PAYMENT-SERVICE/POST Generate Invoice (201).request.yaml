@@ -1,0 +1,20 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/invoices"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "bookingId": 1,
+      "subtotalAmount": 3500,
+      "taxAmount": 630,
+      "discountAmount": 0,
+      "totalAmount": 4130
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 3000

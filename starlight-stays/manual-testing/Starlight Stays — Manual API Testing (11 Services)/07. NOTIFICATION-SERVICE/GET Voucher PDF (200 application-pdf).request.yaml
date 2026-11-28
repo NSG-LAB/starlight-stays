@@ -1,0 +1,5 @@
+$kind: http-request
+name: GET Voucher PDF (200 application/pdf)
+url: "{{gatewayUrl}}/api/notifications/pdf/1"
+method: GET
+order: 2000

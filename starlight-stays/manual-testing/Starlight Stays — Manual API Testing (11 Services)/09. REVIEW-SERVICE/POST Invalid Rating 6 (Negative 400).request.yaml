@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/reviews"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "roomId": 1,
+      "guestName": "Rahul",
+      "rating": 6,
+      "comment": "Invalid"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 3000

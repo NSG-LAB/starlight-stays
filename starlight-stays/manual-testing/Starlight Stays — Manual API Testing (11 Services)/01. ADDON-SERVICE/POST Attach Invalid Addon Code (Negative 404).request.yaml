@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/addons/attach"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "bookingId": 1,
+      "addonCode": "INVALID_CODE"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 3000

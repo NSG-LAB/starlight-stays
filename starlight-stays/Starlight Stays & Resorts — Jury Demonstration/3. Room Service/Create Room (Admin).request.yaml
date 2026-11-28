@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/rooms"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "propertyName": "Jury Demo Penthouse",
+      "roomNumber": "901",
+      "roomType": "Penthouse",
+      "nightlyRate": 750.00,
+      "available": true
+    }
+order: 3000

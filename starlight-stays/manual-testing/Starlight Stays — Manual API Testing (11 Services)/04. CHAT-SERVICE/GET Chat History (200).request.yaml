@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/chat/history/manual-test-1"
+method: GET
+order: 2000

@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: c8728b91-cef2-43f9-80e6-ecdb6437b1ce
+
+localResources:
+  collections:
+    - ../starlight-stays/Starlight Stays & Resorts — Jury Demonstration
+    - ../starlight-stays/manual-testing/Starlight Stays — Manual API Testing (11
+      Services)

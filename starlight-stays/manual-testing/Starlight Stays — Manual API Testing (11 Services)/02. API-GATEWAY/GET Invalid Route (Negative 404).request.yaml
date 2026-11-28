@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/invalid-route"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 2000

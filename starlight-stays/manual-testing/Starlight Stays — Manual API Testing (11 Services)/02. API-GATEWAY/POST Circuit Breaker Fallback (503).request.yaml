@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{gatewayUrl}}/fallback/bookings"
+method: POST
+order: 3000

@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/rooms"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "propertyName": "Starlight Jubilee Suite (Demo)",
+      "roomNumber": "707",
+      "roomType": "Suite",
+      "nightlyRate": 9500,
+      "city": "Hyderabad",
+      "state": "Telangana",
+      "pinCode": "500033",
+      "hotelCategory": "Luxury Hotels",
+      "available": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 4000

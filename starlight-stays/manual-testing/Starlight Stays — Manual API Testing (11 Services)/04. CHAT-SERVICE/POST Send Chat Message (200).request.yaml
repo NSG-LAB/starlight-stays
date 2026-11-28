@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/chat/send"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "channelId": "manual-test-1",
+      "sender": "Rahul",
+      "senderRole": "GUEST",
+      "content": "Can you arrange airport pickup?"
+    }
+order: 1000

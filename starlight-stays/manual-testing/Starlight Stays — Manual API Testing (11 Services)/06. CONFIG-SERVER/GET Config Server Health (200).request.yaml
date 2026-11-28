@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{configUrl}}/actuator/health"
+method: GET
+order: 2000

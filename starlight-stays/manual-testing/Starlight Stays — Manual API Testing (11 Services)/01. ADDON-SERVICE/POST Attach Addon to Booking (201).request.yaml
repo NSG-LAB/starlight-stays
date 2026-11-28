@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/addons/attach"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "bookingId": 1,
+      "addonCode": "HELI_TRANSFER",
+      "quantity": 1,
+      "specialRequests": "VIP Arrival"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 2000

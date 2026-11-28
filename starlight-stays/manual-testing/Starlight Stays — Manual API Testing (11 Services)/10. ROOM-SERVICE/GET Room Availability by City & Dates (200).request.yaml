@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/rooms/availability?city=Hyderabad&checkIn=2027-06-10&checkOut=2027-06-13"
+method: GET
+queryParams:
+  city: Hyderabad
+  checkIn: 2027-06-10
+  checkOut: 2027-06-13
+order: 3000

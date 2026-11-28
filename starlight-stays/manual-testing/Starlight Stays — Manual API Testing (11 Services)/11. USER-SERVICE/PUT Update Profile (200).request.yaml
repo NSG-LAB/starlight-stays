@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/users/profile"
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "fullName": "Rahul Kumar Updated",
+      "phone": "+91 9988776655"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 5000

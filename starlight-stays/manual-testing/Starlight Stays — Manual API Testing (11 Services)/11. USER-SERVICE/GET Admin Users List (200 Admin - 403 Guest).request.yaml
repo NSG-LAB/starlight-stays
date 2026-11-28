@@ -1,0 +1,9 @@
+$kind: http-request
+name: GET Admin Users List (200 Admin / 403 Guest)
+url: "{{gatewayUrl}}/api/users/admin/users"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{jwtToken}}"
+order: 6000

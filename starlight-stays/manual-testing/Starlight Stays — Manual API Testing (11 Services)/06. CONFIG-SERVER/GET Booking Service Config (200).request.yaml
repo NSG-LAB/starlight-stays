@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{configUrl}}/booking-service/default"
+method: GET
+order: 1000

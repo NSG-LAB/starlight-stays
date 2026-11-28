@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{gatewayUrl}}/api/bookings"
+method: POST
+headers:
+  Authorization: Bearer {{jwtToken}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "roomId": 1,
+      "guestName": "Rahul Kumar",
+      "checkInDate": "2027-02-10",
+      "checkOutDate": "2027-02-14",
+      "guestCount": 2
+    }
+order: 1000

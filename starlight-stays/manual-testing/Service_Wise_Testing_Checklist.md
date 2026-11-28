@@ -1,0 +1,45 @@
+# Service-Wise Manual Testing Checklist
+
+- [ ] **01. ADDON-SERVICE (`8089`)**
+  - [ ] `GET /api/addons` returns active add-ons (`200`)
+  - [ ] `POST /api/addons/attach` links add-on to booking (`201`)
+  - [ ] `POST /api/addons/attach` with invalid code returns `404`
+- [ ] **02. API-GATEWAY (`8080`)**
+  - [ ] `GET /actuator/health` returns `UP` (`200`)
+  - [ ] Invalid route `/api/invalid-route` returns `404`
+  - [ ] Fallback `/fallback/bookings` returns `503`
+- [ ] **03. BOOKING-SERVICE (`8083`)**
+  - [ ] `POST /api/bookings` creates reservation (`201`)
+  - [ ] Overlapping dates return `409 Conflict`
+  - [ ] Reversed dates return `400 Bad Request`
+  - [ ] `GET /api/bookings/{id}` & `GET /api/bookings/user/{userId}` (`200`)
+  - [ ] `DELETE /api/bookings/{id}` cancels booking (`200`)
+- [ ] **04. CHAT-SERVICE (`8088`)**
+  - [ ] `POST /api/chat/send` sends guest message (`200`)
+  - [ ] `GET /api/chat/history/{channelId}` includes AI Butler reply (`200`)
+- [ ] **05. CONCIERGE-SERVICE (`8087`)**
+  - [ ] `GET /api/concierge/styles` returns 6 styles (`200`)
+  - [ ] `POST /api/concierge/recommend` returns suite & itinerary (`200`)
+- [ ] **06. CONFIG-SERVER (`8888`)**
+  - [ ] `GET /booking-service/default` returns centralized properties (`200`)
+  - [ ] `GET /actuator/health` returns `UP` (`200`)
+- [ ] **07. NOTIFICATION-SERVICE (`8085`)**
+  - [ ] `GET /api/notifications` returns vouchers (`200`)
+  - [ ] `GET /api/notifications/pdf/1` returns `application/pdf` (`200`)
+- [ ] **08. PAYMENT-SERVICE (`8084`)**
+  - [ ] `POST /api/payments/process` records payment (`201`)
+  - [ ] Duplicate `transactionReference` returns `409 Conflict`
+  - [ ] `GET /api/payments/reports` returns `200` for Accountant/Admin, `403` for Guest/Housekeeping
+- [ ] **09. REVIEW-SERVICE (`8086`)**
+  - [ ] `GET /api/reviews` returns reviews (`200`)
+  - [ ] `POST /api/reviews` creates valid review (`201`) and rejects invalid rating (`400`)
+- [ ] **10. ROOM-SERVICE (`8082` & `8092`)**
+  - [ ] `GET /api/rooms` & `GET /api/rooms/{id}` (`200` / `404`)
+  - [ ] `POST`, `PUT`, `DELETE` Room CRUD as Admin (`200`), blocked for Guest (`403`)
+  - [ ] `GET /api/rooms/availability` filters by city & dates (`200` / `400`)
+  - [ ] `GET /api/rooms/instance` alternates across both instances
+- [ ] **11. USER-SERVICE (`8081`)**
+  - [ ] `POST /api/users/register` (`201` / `409` / `400`)
+  - [ ] `POST /api/users/login/json` (`200` / `401`)
+  - [ ] `GET /api/users/profile` & `PUT /api/users/profile` (`200` / `401`)
+  - [ ] `GET /api/users/{id}` & `/api/users/admin/users` enforce RBAC (`403` for Guest)
