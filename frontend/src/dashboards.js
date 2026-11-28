@@ -1,8 +1,6 @@
 import {
-  isAuthenticated,
   getCurrentUser,
   getCurrentRole,
-  getCurrentPermissions,
   fetchRooms,
   fetchAllBookings,
   getUserBookings,
@@ -31,671 +29,647 @@ import {
   fetchInvoices,
   fetchMyProfile,
   updateMyProfile,
+  fetchReviews,
+  createReview,
+  getConciergeRecommendation,
   downloadVoucherPdf,
 } from './services/api.js';
 
-const ROLES_LIST = [
-  'SUPER_ADMIN',
-  'HOTEL_MANAGER',
-  'RECEPTIONIST',
-  'GUEST',
-  'HOUSEKEEPING_STAFF',
-  'ACCOUNTANT',
-  'RESTAURANT_STAFF',
-  'MAINTENANCE_STAFF',
-];
+import penthouseImg from './assets/penthouse.jpg';
+import nebulaImg from './assets/nebula.jpg';
+import auroraImg from './assets/aurora.jpg';
+import waterfrontImg from './assets/waterfront.jpg';
 
-const ROLE_META = {
-  SUPER_ADMIN: { label: 'Super Admin', color: '#f43f5e', icon: '👑', desc: 'Full system governance, user/role administration & audit trail' },
-  ADMIN: { label: 'Administrator', color: '#f43f5e', icon: '👑', desc: 'Full system governance, user/role administration & audit trail' },
-  HOTEL_MANAGER: { label: 'Hotel Manager', color: '#f59e0b', icon: '🏨', desc: 'Occupancy, pricing, reservations, complaints & staff oversight' },
-  RECEPTIONIST: { label: 'Receptionist', color: '#38bdf8', icon: '🛎️', desc: 'Guest registration, arrivals/departures, check-in/out & room allocation' },
-  GUEST: { label: 'Valued Guest', color: '#34d399', icon: '🌟', desc: 'Reservations, payments, invoices & personal profile' },
-  HOUSEKEEPING_STAFF: { label: 'Housekeeping Staff', color: '#a78bfa', icon: '🧹', desc: 'Assigned rooms, cleaning schedule & room status updates' },
-  ACCOUNTANT: { label: 'Accountant', color: '#10b981', icon: '📊', desc: 'Financial ledger, invoices, refunds & daily/weekly/monthly reports' },
-  RESTAURANT_STAFF: { label: 'Restaurant Staff', color: '#fb923c', icon: '🍽️', desc: 'Kitchen & room-service orders, billing & status tracking' },
-  MAINTENANCE_STAFF: { label: 'Maintenance Staff', color: '#eab308', icon: '🔧', desc: 'Repair requests, facility fixes & maintenance expense logging' },
-};
+const ROOM_IMAGES = { 1: penthouseImg, 2: nebulaImg, 3: auroraImg, 4: penthouseImg, 5: waterfrontImg, 6: nebulaImg };
+const ROLES = ['SUPER_ADMIN', 'HOTEL_MANAGER', 'RECEPTIONIST', 'GUEST', 'HOUSEKEEPING_STAFF', 'ACCOUNTANT', 'RESTAURANT_STAFF', 'MAINTENANCE_STAFF'];
 
-let activeTab = 'overview';
-
-export function initRoleDashboard() {
-  const container = document.getElementById('role-dashboard-section');
-  const toggleBtn = document.getElementById('btn-open-role-hub');
-  if (!container) return;
-
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', () => {
-      container.classList.toggle('hidden');
-      if (!container.classList.contains('hidden')) {
-        renderRoleDashboard();
-        container.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
-  }
-
-  renderRoleDashboard();
+export function getNavItemsForRole(role) {
+  const r = (role || 'GUEST').toUpperCase();
+  const map = {
+    SUPER_ADMIN: [
+      { id: 'overview', label: 'Admin Dashboard' },
+      { id: 'users', label: 'Users & Roles' },
+      { id: 'bookings', label: 'Reservations' },
+      { id: 'rooms', label: 'Rooms & Pricing' },
+      { id: 'finance', label: 'Finance & Invoices' },
+      { id: 'housekeeping', label: 'Housekeeping' },
+      { id: 'maintenance', label: 'Maintenance' },
+      { id: 'restaurant', label: 'Restaurant' },
+      { id: 'reviews', label: 'Reviews & Complaints' },
+      { id: 'audit', label: 'Audit Logs' },
+      { id: 'profile', label: 'Profile' },
+    ],
+    HOTEL_MANAGER: [
+      { id: 'overview', label: 'Manager Dashboard' },
+      { id: 'bookings', label: 'Reservations' },
+      { id: 'rooms', label: 'Rooms & Pricing' },
+      { id: 'finance', label: 'Financial Reports' },
+      { id: 'housekeeping', label: 'Housekeeping' },
+      { id: 'maintenance', label: 'Maintenance' },
+      { id: 'restaurant', label: 'Restaurant Orders' },
+      { id: 'reviews', label: 'Reviews & Complaints' },
+      { id: 'profile', label: 'Profile' },
+    ],
+    RECEPTIONIST: [
+      { id: 'bookings', label: 'Arrivals & Check-In/Out' },
+      { id: 'rooms', label: 'Room Availability' },
+      { id: 'register_guest', label: 'Register Guest' },
+      { id: 'housekeeping', label: 'Housekeeping' },
+      { id: 'profile', label: 'Profile' },
+    ],
+    GUEST: [
+      { id: 'rooms', label: 'Browse Suites' },
+      { id: 'bookings', label: 'My Bookings & Invoices' },
+      { id: 'concierge', label: 'AI Concierge' },
+      { id: 'reviews', label: 'Reviews & Feedback' },
+      { id: 'profile', label: 'My Profile' },
+    ],
+    HOUSEKEEPING_STAFF: [
+      { id: 'housekeeping', label: 'Cleaning Tasks' },
+      { id: 'rooms', label: 'Room Status' },
+      { id: 'maintenance', label: 'Report Damage' },
+      { id: 'profile', label: 'Profile' },
+    ],
+    ACCOUNTANT: [
+      { id: 'finance', label: 'Financial Reports & Ledger' },
+      { id: 'bookings', label: 'Bookings Summary' },
+      { id: 'profile', label: 'Profile' },
+    ],
+    RESTAURANT_STAFF: [
+      { id: 'restaurant', label: 'Kitchen & Room Orders' },
+      { id: 'profile', label: 'Profile' },
+    ],
+    MAINTENANCE_STAFF: [
+      { id: 'maintenance', label: 'Repair Requests' },
+      { id: 'rooms', label: 'Room Status' },
+      { id: 'profile', label: 'Profile' },
+    ],
+  };
+  return map[r] || map.GUEST;
 }
 
-export async function renderRoleDashboard() {
-  const container = document.getElementById('role-dashboard-section');
-  const toggleBtn = document.getElementById('btn-open-role-hub');
-  const roleBadge = document.getElementById('nav-role-badge');
-  if (!container) return;
+function badgeClass(status = '') {
+  const s = status.toUpperCase();
+  if (['CONFIRMED', 'AVAILABLE', 'COMPLETED', 'CLEAN', 'INSPECTED', 'SERVED', 'ACTIVE', 'ISSUED', 'RESOLVED'].includes(s)) return 'badge-success';
+  if (['CHECKED_IN', 'CLEANING', 'PREPARING', 'READY', 'IN_PROGRESS', 'LOW'].includes(s)) return 'badge-info';
+  if (['DIRTY', 'PENDING', 'MEDIUM', 'HIGH'].includes(s)) return 'badge-warning';
+  if (['CANCELLED', 'CANCELLED_PAYMENT_FAILED', 'FAILED', 'MAINTENANCE', 'CRITICAL', 'INACTIVE', 'OPEN', 'REFUNDED'].includes(s)) return 'badge-danger';
+  return '';
+}
 
-  if (!isAuthenticated()) {
-    container.classList.add('hidden');
-    if (toggleBtn) toggleBtn.classList.add('hidden');
-    if (roleBadge) roleBadge.textContent = '';
-    return;
-  }
+function kpi(label, value) {
+  return `<div class="card"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div></div>`;
+}
 
+export async function renderRoleView(viewId, container, { openBookingModal, toast }) {
   const role = getCurrentRole().toUpperCase();
   const user = getCurrentUser();
-  const meta = ROLE_META[role] || ROLE_META.GUEST;
+  container.innerHTML = `<div class="state-box">Loading ${viewId.replace('_', ' ')}...</div>`;
 
-  if (toggleBtn) {
-    toggleBtn.classList.remove('hidden');
-    toggleBtn.innerHTML = `${meta.icon} ${meta.label} Hub`;
-  }
-  if (roleBadge) {
-    roleBadge.textContent = meta.label;
-    roleBadge.style.borderColor = meta.color;
-    roleBadge.style.color = meta.color;
-  }
-
-  container.classList.remove('hidden');
-
-  const tabs = getTabsForRole(role);
-  if (!tabs.some(t => t.id === activeTab)) {
-    activeTab = tabs[0].id;
-  }
-
-  container.innerHTML = `
-    <div style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 20px; margin-bottom: 28px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 14px; margin-bottom: 16px;">
-        <div>
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 1.4rem;">${meta.icon}</span>
-            <h2 style="margin: 0; font-size: 1.25rem; color: #f8fafc;">${meta.label} Workspace</h2>
-            <span style="font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.07); color: ${meta.color}; border: 1px solid ${meta.color}; font-weight: 600;">${role}</span>
-          </div>
-          <p style="margin: 4px 0 0; font-size: 0.84rem; color: #94a3b8;">Signed in as <strong>${user}</strong> &bull; ${meta.desc}</p>
-        </div>
-        <div id="role-tabs-bar" style="display: flex; flex-wrap: wrap; gap: 8px;">
-          ${tabs.map(t => `
-            <button class="btn btn-sm ${t.id === activeTab ? 'btn-primary' : 'btn-secondary'} role-tab-btn" data-tab="${t.id}">
-              ${t.label}
-            </button>
-          `).join('')}
-        </div>
-      </div>
-      <div id="role-dashboard-body">
-        <div style="padding: 24px; text-align: center; color: #94a3b8;">Loading authorized workspace data...</div>
-      </div>
-    </div>
-  `;
-
-  container.querySelectorAll('.role-tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeTab = btn.dataset.tab;
-      renderRoleDashboard();
-    });
-  });
-
-  const bodyEl = document.getElementById('role-dashboard-body');
   try {
-    await renderTabContent(role, activeTab, bodyEl);
-  } catch (err) {
-    bodyEl.innerHTML = `<div style="padding: 16px; border-radius: 10px; background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.35); color: #fda4af;">⚠️ ${err.message}</div>`;
-  }
-}
+    if (viewId === 'overview') {
+      const [bookings, rooms, report] = await Promise.all([
+        fetchAllBookings().catch(() => []),
+        fetchRooms().catch(() => []),
+        fetchFinancialReports().catch(() => ({ totalRevenue: 0, dailyRevenue: 0, totalInvoices: 0 })),
+      ]);
+      const users = (role === 'SUPER_ADMIN' || role === 'ADMIN') ? await fetchAdminUsers().catch(() => []) : null;
+      const checkedIn = bookings.filter(b => b.status === 'CHECKED_IN').length;
+      const confirmed = bookings.filter(b => b.status === 'CONFIRMED').length;
+      const availableRooms = rooms.filter(r => r.available).length;
 
-function getTabsForRole(role) {
-  switch (role) {
-    case 'SUPER_ADMIN':
-    case 'ADMIN':
-      return [
-        { id: 'overview', label: '📈 Admin Overview' },
-        { id: 'users', label: '👥 Users & Roles' },
-        { id: 'bookings', label: '📅 Reservations' },
-        { id: 'rooms', label: '🛏️ Rooms & Pricing' },
-        { id: 'finance', label: '💰 Finance & Invoices' },
-        { id: 'operations', label: '⚙️ HK / Maint / Dining' },
-        { id: 'audit', label: '🛡️ Audit Logs' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    case 'HOTEL_MANAGER':
-      return [
-        { id: 'overview', label: '📊 Manager Analytics' },
-        { id: 'bookings', label: '📅 Reservations & Check-In' },
-        { id: 'rooms', label: '🛏️ Rooms & Pricing' },
-        { id: 'finance', label: '💰 Financial Reports' },
-        { id: 'operations', label: '⚙️ Staff Operations' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    case 'RECEPTIONIST':
-      return [
-        { id: 'bookings', label: '🛎️ Arrivals, Check-In & Out' },
-        { id: 'register_guest', label: '➕ Register Guest' },
-        { id: 'rooms', label: '🛏️ Room Availability' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    case 'HOUSEKEEPING_STAFF':
-      return [
-        { id: 'housekeeping', label: '🧹 My Cleaning Tasks' },
-        { id: 'report_damage', label: '⚠️ Report Damage' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    case 'ACCOUNTANT':
-      return [
-        { id: 'finance', label: '📊 Reports & Transactions' },
-        { id: 'invoices', label: '🧾 Invoices & Receipts' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    case 'RESTAURANT_STAFF':
-      return [
-        { id: 'restaurant', label: '🍽️ Kitchen & Room Orders' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    case 'MAINTENANCE_STAFF':
-      return [
-        { id: 'maintenance', label: '🔧 Repair Requests' },
-        { id: 'profile', label: '👤 My Profile' },
-      ];
-    default: // GUEST
-      return [
-        { id: 'guest_overview', label: '🌟 My Bookings & Invoices' },
-        { id: 'profile', label: '👤 Profile & ID Settings' },
-      ];
-  }
-}
-
-async function renderTabContent(role, tab, el) {
-  if (tab === 'overview') {
-    const [bookings, rooms, report] = await Promise.all([
-      fetchAllBookings().catch(() => []),
-      fetchRooms().catch(() => []),
-      fetchFinancialReports().catch(() => ({ totalRevenue: 0, dailyRevenue: 0, totalInvoices: 0 })),
-    ]);
-    let usersCount = '—';
-    if (role === 'SUPER_ADMIN' || role === 'ADMIN') {
-      const users = await fetchAdminUsers().catch(() => []);
-      usersCount = users.length;
-    }
-    const checkedIn = bookings.filter(b => b.status === 'CHECKED_IN').length;
-    const confirmed = bookings.filter(b => b.status === 'CONFIRMED').length;
-    el.innerHTML = `
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
-        ${kpiCard('Total Revenue', `$${Number(report.totalRevenue || 0).toLocaleString()}`, '#34d399')}
-        ${kpiCard('Active / Confirmed', `${confirmed} Conf / ${checkedIn} In`, '#38bdf8')}
-        ${kpiCard('Total Suites', rooms.length, '#f59e0b')}
-        ${kpiCard(role === 'SUPER_ADMIN' || role === 'ADMIN' ? 'Registered Users' : 'Daily Revenue',
-          role === 'SUPER_ADMIN' || role === 'ADMIN' ? usersCount : `$${Number(report.dailyRevenue || 0).toLocaleString()}`, '#a78bfa')}
-      </div>
-    `;
-  } else if (tab === 'users') {
-    const users = await fetchAdminUsers();
-    el.innerHTML = `
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin: 0; font-size: 1rem;">User Accounts & Role Assignment (${users.length})</h3>
-        <form id="admin-create-user-form" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-          <input id="new-u-username" class="form-input" placeholder="Username" required style="width: 120px; padding: 6px 10px; font-size: 0.82rem;" />
-          <input id="new-u-fullname" class="form-input" placeholder="Full Name" required style="width: 140px; padding: 6px 10px; font-size: 0.82rem;" />
-          <input id="new-u-email" class="form-input" placeholder="Email" required style="width: 160px; padding: 6px 10px; font-size: 0.82rem;" />
-          <input id="new-u-pass" type="password" class="form-input" placeholder="Password" value="Staff@123" required style="width: 110px; padding: 6px 10px; font-size: 0.82rem;" />
-          <select id="new-u-role" class="form-input" style="width: 150px; padding: 6px 8px; font-size: 0.82rem;">
-            ${ROLES_LIST.map(r => `<option value="${r}">${r}</option>`).join('')}
+      container.innerHTML = `
+        <div class="kpi-grid">
+          ${kpi('Total Revenue', `$${Number(report.totalRevenue || 0).toLocaleString()}`)}
+          ${kpi('Confirmed / Checked In', `${confirmed} / ${checkedIn}`)}
+          ${kpi('Available Suites', `${availableRooms} / ${rooms.length}`)}
+          ${users ? kpi('Total Users', users.length) : kpi('Daily Revenue', `$${Number(report.dailyRevenue || 0).toLocaleString()}`)}
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 10px; font-size:0.95rem;">Recent Reservations</h3>
+          ${renderBookingsTable(bookings.slice(0, 8), role, true)}
+        </div>
+      `;
+      bindBookingActions(container, viewId, { openBookingModal, toast });
+    } else if (viewId === 'rooms') {
+      const rooms = await fetchRooms();
+      const canEdit = role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'HOTEL_MANAGER';
+      const canBook = role === 'GUEST' || role === 'RECEPTIONIST' || role === 'HOTEL_MANAGER' || role === 'SUPER_ADMIN' || role === 'ADMIN';
+      container.innerHTML = `
+        <div class="card" style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <input id="room-search" class="form-input" placeholder="Search suite or type..." style="max-width:260px;" />
+          <select id="room-avail-filter" class="form-input" style="max-width:170px;">
+            <option value="all">All Suites</option>
+            <option value="avail">Available Only</option>
           </select>
-          <button type="submit" class="btn btn-primary btn-sm">+ Create User</button>
-        </form>
-      </div>
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
-          <thead>
-            <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); color: #94a3b8;">
-              <th style="padding: 8px;">ID</th><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${users.map(u => `
-              <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                <td style="padding: 8px;">#${u.id}</td>
-                <td><strong>${u.username}</strong></td>
-                <td>${u.fullName || '—'}</td>
-                <td>${u.email || '—'}</td>
-                <td>
-                  <select class="form-input role-assign-select" data-uid="${u.id}" style="padding: 4px 8px; font-size: 0.78rem; width: 155px;">
-                    ${ROLES_LIST.map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
-                  </select>
-                </td>
-                <td><span style="color: ${u.accountStatus === 'ACTIVE' ? '#34d399' : '#f43f5e'}; font-weight: 600;">${u.accountStatus}</span></td>
-                <td>
-                  <button class="btn btn-secondary btn-sm toggle-status-btn" data-uid="${u.id}" data-next="${u.accountStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">
-                    ${u.accountStatus === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                  </button>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    document.getElementById('admin-create-user-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      try {
+        </div>
+        <div id="rooms-grid" class="card-grid"></div>
+      `;
+      const renderGrid = () => {
+        const q = (document.getElementById('room-search').value || '').toLowerCase();
+        const f = document.getElementById('room-avail-filter').value;
+        const filtered = rooms.filter(r =>
+          (!q || r.propertyName.toLowerCase().includes(q) || (r.roomType || '').toLowerCase().includes(q)) &&
+          (f === 'all' || r.available)
+        );
+        const grid = document.getElementById('rooms-grid');
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="state-box" style="grid-column:1/-1;">No suites match your filter.</div>`;
+          return;
+        }
+        grid.innerHTML = filtered.map(r => `
+          <div class="card">
+            <img class="room-img" src="${ROOM_IMAGES[r.id] || penthouseImg}" alt="${r.propertyName}" loading="lazy" />
+            <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+              <div>
+                <div style="font-weight:600;">${r.propertyName}</div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">Room #${r.roomNumber || r.id} &bull; ${r.roomType}</div>
+              </div>
+              <span class="badge ${badgeClass(r.roomStatus || (r.available ? 'AVAILABLE' : 'OCCUPIED'))}">${r.roomStatus || (r.available ? 'AVAILABLE' : 'OCCUPIED')}</span>
+            </div>
+            <div style="margin:12px 0; font-size:1.1rem; font-weight:700;">$${r.nightlyRate} <span style="font-size:0.78rem; font-weight:400; color:var(--text-muted);">/ night</span></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${canBook && r.available ? `<button class="btn btn-primary btn-sm book-suite-btn" data-id="${r.id}">Reserve</button>` : ''}
+              ${canEdit ? `
+                <input type="number" class="form-input rate-input" data-id="${r.id}" value="${r.nightlyRate}" style="width:90px; padding:4px 8px;" />
+                <button class="btn btn-secondary btn-sm save-rate-btn" data-id="${r.id}">Update Rate</button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('');
+        grid.querySelectorAll('.book-suite-btn').forEach(b => b.addEventListener('click', () => openBookingModal(b.dataset.id)));
+        grid.querySelectorAll('.save-rate-btn').forEach(b => b.addEventListener('click', async () => {
+          const val = Number(grid.querySelector(`.rate-input[data-id="${b.dataset.id}"]`).value);
+          await updateRoomDetails(b.dataset.id, { nightlyRate: val });
+          toast('Room rate updated', 'success');
+          renderRoleView(viewId, container, { openBookingModal, toast });
+        }));
+      };
+      document.getElementById('room-search').addEventListener('input', renderGrid);
+      document.getElementById('room-avail-filter').addEventListener('change', renderGrid);
+      renderGrid();
+    } else if (viewId === 'bookings') {
+      const bookings = role === 'GUEST' ? await getUserBookings(user) : await fetchAllBookings();
+      container.innerHTML = renderBookingsTable(bookings, role, false);
+      bindBookingActions(container, viewId, { openBookingModal, toast });
+    } else if (viewId === 'register_guest') {
+      container.innerHTML = `
+        <div class="card" style="max-width:640px;">
+          <h3 style="margin:0 0 12px;">Register Walk-In Guest</h3>
+          <form id="walkin-form" class="form-grid">
+            <div class="form-group"><label class="form-label">Username</label><input id="wk-user" class="form-input" required /></div>
+            <div class="form-group"><label class="form-label">Full Name</label><input id="wk-name" class="form-input" required /></div>
+            <div class="form-group"><label class="form-label">Email</label><input id="wk-email" type="email" class="form-input" required /></div>
+            <div class="form-group"><label class="form-label">Phone</label><input id="wk-phone" class="form-input" /></div>
+            <div class="form-group"><label class="form-label">ID / Passport</label><input id="wk-idnum" class="form-input" /></div>
+            <div style="display:flex; align-items:flex-end; margin-bottom:12px;"><button type="submit" class="btn btn-primary" style="width:100%;">Register Guest</button></div>
+          </form>
+        </div>
+      `;
+      document.getElementById('walkin-form').addEventListener('submit', async e => {
+        e.preventDefault();
         await createAdminUser({
-          username: document.getElementById('new-u-username').value,
-          fullName: document.getElementById('new-u-fullname').value,
-          email: document.getElementById('new-u-email').value,
-          password: document.getElementById('new-u-pass').value,
-          role: document.getElementById('new-u-role').value,
-        });
-        renderRoleDashboard();
-      } catch (err) { alert(err.message); }
-    });
-    el.querySelectorAll('.role-assign-select').forEach(sel => {
-      sel.addEventListener('change', async () => {
-        try { await assignUserRole(sel.dataset.uid, sel.value); renderRoleDashboard(); } catch (err) { alert(err.message); }
-      });
-    });
-    el.querySelectorAll('.toggle-status-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        try { await updateUserStatus(btn.dataset.uid, btn.dataset.next); renderRoleDashboard(); } catch (err) { alert(err.message); }
-      });
-    });
-  } else if (tab === 'bookings') {
-    const bookings = await fetchAllBookings();
-    el.innerHTML = `
-      <h3 style="margin: 0 0 12px; font-size: 1rem;">Reservations, Check-In & Check-Out (${bookings.length})</h3>
-      <div style="overflow-x: auto; max-height: 360px; overflow-y: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.83rem;">
-          <thead>
-            <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); color: #94a3b8;">
-              <th style="padding: 8px;">ID</th><th>Guest</th><th>Room</th><th>Dates</th><th>Total</th><th>Status</th><th>Workflow Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${bookings.slice(0, 30).map(b => `
-              <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                <td style="padding: 8px;">#${b.id}</td>
-                <td>${b.guestName || 'Guest'}</td>
-                <td>Suite #${b.roomId}</td>
-                <td>${b.checkInDate} &rarr; ${b.checkOutDate}</td>
-                <td>${b.totalAmount ? '$' + b.totalAmount : '—'}</td>
-                <td><strong>${b.status}</strong></td>
-                <td style="display: flex; gap: 6px; padding: 6px 0;">
-                  ${b.status === 'CONFIRMED' ? `<button class="btn btn-primary btn-sm checkin-btn" data-id="${b.id}">Check In</button>` : ''}
-                  ${b.status === 'CHECKED_IN' ? `<button class="btn btn-amber btn-sm checkout-btn" data-id="${b.id}">Check Out</button>` : ''}
-                  ${b.status === 'CONFIRMED' ? `<button class="btn btn-secondary btn-sm cancel-bk-btn" data-id="${b.id}">Cancel</button>` : ''}
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    el.querySelectorAll('.checkin-btn').forEach(btn => btn.addEventListener('click', async () => {
-      try { await checkInBooking(btn.dataset.id); renderRoleDashboard(); } catch (e) { alert(e.message); }
-    }));
-    el.querySelectorAll('.checkout-btn').forEach(btn => btn.addEventListener('click', async () => {
-      try { await checkOutBooking(btn.dataset.id); renderRoleDashboard(); } catch (e) { alert(e.message); }
-    }));
-    el.querySelectorAll('.cancel-bk-btn').forEach(btn => btn.addEventListener('click', async () => {
-      try { await cancelBooking(btn.dataset.id); renderRoleDashboard(); } catch (e) { alert(e.message); }
-    }));
-  } else if (tab === 'register_guest') {
-    el.innerHTML = `
-      <h3 style="margin: 0 0 12px; font-size: 1rem;">Register Walk-In / New Guest</h3>
-      <form id="rec-reg-guest-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; max-width: 720px;">
-        <input id="rg-username" class="form-input" placeholder="Username" required />
-        <input id="rg-fullname" class="form-input" placeholder="Full Name" required />
-        <input id="rg-email" class="form-input" placeholder="Email" required />
-        <input id="rg-phone" class="form-input" placeholder="Phone" />
-        <input id="rg-idnum" class="form-input" placeholder="Passport / ID Number" />
-        <button type="submit" class="btn btn-primary">Register Guest Account</button>
-      </form>
-      <div id="rg-status" style="margin-top: 10px; font-size: 0.85rem;"></div>
-    `;
-    document.getElementById('rec-reg-guest-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      try {
-        await createAdminUser({
-          username: document.getElementById('rg-username').value,
-          fullName: document.getElementById('rg-fullname').value,
-          email: document.getElementById('rg-email').value,
-          phone: document.getElementById('rg-phone').value,
-          identificationNumber: document.getElementById('rg-idnum').value,
+          username: document.getElementById('wk-user').value.trim(),
+          fullName: document.getElementById('wk-name').value.trim(),
+          email: document.getElementById('wk-email').value.trim(),
+          phone: document.getElementById('wk-phone').value.trim(),
+          identificationNumber: document.getElementById('wk-idnum').value.trim(),
           role: 'GUEST',
         });
-        document.getElementById('rg-status').innerHTML = '<span style="color:#34d399;">✓ Guest registered successfully!</span>';
-      } catch (err) {
-        document.getElementById('rg-status').innerHTML = `<span style="color:#f43f5e;">${err.message}</span>`;
-      }
-    });
-  } else if (tab === 'rooms') {
-    const rooms = await fetchRooms();
-    const canEdit = role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'HOTEL_MANAGER';
-    el.innerHTML = `
-      <h3 style="margin: 0 0 12px; font-size: 1rem;">Room Inventory & Status (${rooms.length} Suites)</h3>
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
-          <thead>
-            <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); color: #94a3b8;">
-              <th style="padding: 8px;">Room #</th><th>Property</th><th>Type</th><th>Rate/Night</th><th>Status</th>${canEdit ? '<th>Update Price</th>' : ''}
-            </tr>
-          </thead>
-          <tbody>
-            ${rooms.map(r => `
-              <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                <td style="padding: 8px;">${r.roomNumber || r.id}</td>
-                <td><strong>${r.propertyName}</strong></td>
-                <td>${r.roomType}</td>
-                <td>$${r.nightlyRate}</td>
-                <td><span style="color: ${r.available ? '#34d399' : '#f59e0b'};">${r.roomStatus || (r.available ? 'AVAILABLE' : 'OCCUPIED')}</span></td>
-                ${canEdit ? `<td>
-                  <div style="display:flex; gap:6px;">
-                    <input type="number" class="form-input room-rate-in" data-id="${r.id}" value="${r.nightlyRate}" style="width:90px; padding:4px 8px; font-size:0.8rem;" />
-                    <button class="btn btn-secondary btn-sm save-rate-btn" data-id="${r.id}">Save</button>
-                  </div>
-                </td>` : ''}
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    if (canEdit) {
-      el.querySelectorAll('.save-rate-btn').forEach(btn => btn.addEventListener('click', async () => {
-        const input = el.querySelector(`.room-rate-in[data-id="${btn.dataset.id}"]`);
-        try { await updateRoomDetails(btn.dataset.id, { nightlyRate: Number(input.value) }); renderRoleDashboard(); }
-        catch (e) { alert(e.message); }
+        toast('Guest account registered', 'success');
+        e.target.reset();
+      });
+    } else if (viewId === 'users') {
+      const users = await fetchAdminUsers();
+      container.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 10px; font-size:0.95rem;">Create User Account</h3>
+          <form id="admin-user-form" class="form-grid">
+            <input id="au-user" class="form-input" placeholder="Username" required />
+            <input id="au-name" class="form-input" placeholder="Full Name" required />
+            <input id="au-email" type="email" class="form-input" placeholder="Email" required />
+            <input id="au-pass" type="password" class="form-input" placeholder="Password" value="Staff@123" required />
+            <select id="au-role" class="form-input">${ROLES.map(r => `<option value="${r}">${r}</option>`).join('')}</select>
+            <button type="submit" class="btn btn-primary">Create User</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${users.map(u => `
+                <tr>
+                  <td>#${u.id}</td>
+                  <td><strong>${u.username}</strong></td>
+                  <td>${u.fullName || '—'}</td>
+                  <td>${u.email || '—'}</td>
+                  <td>
+                    <select class="form-input role-sel" data-id="${u.id}" style="padding:4px 8px; min-width:155px;">
+                      ${ROLES.map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td><span class="badge ${badgeClass(u.accountStatus)}">${u.accountStatus}</span></td>
+                  <td><button class="btn btn-sm btn-secondary toggle-u-btn" data-id="${u.id}" data-next="${u.accountStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'}">${u.accountStatus === 'ACTIVE' ? 'Deactivate' : 'Activate'}</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('admin-user-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        await createAdminUser({
+          username: document.getElementById('au-user').value.trim(),
+          fullName: document.getElementById('au-name').value.trim(),
+          email: document.getElementById('au-email').value.trim(),
+          password: document.getElementById('au-pass').value,
+          role: document.getElementById('au-role').value,
+        });
+        toast('User created', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
+      });
+      container.querySelectorAll('.role-sel').forEach(s => s.addEventListener('change', async () => {
+        await assignUserRole(s.dataset.id, s.value);
+        toast('Role updated', 'success');
       }));
-    }
-  } else if (tab === 'housekeeping' || tab === 'operations') {
-    const tasks = await fetchHousekeepingTasks().catch(() => []);
-    const hkStatuses = ['DIRTY', 'CLEANING', 'CLEAN', 'INSPECTED', 'MAINTENANCE'];
-    el.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0; font-size:1rem;">Housekeeping Schedule & Room Turnover (${tasks.length})</h3>
-        ${role !== 'HOUSEKEEPING_STAFF' ? `<button id="btn-new-hk-task" class="btn btn-primary btn-sm">+ Assign Cleaning (Suite #1)</button>` : ''}
-      </div>
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.83rem;">
-          <thead>
-            <tr style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); color: #94a3b8;">
-              <th style="padding: 8px;">Task</th><th>Room</th><th>Staff</th><th>Notes</th><th>Status</th><th>Update</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${tasks.map(t => `
-              <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                <td style="padding: 8px;">#${t.taskId}</td>
-                <td>${t.room?.propertyName || 'Room #' + t.room?.id}</td>
-                <td>${t.assignedStaffName || 'Unassigned'}</td>
-                <td>${t.notes || '—'}</td>
-                <td><strong>${t.taskStatus}</strong></td>
-                <td>
-                  <select class="form-input hk-status-sel" data-id="${t.taskId}" style="padding:4px 8px; font-size:0.78rem; width:130px;">
-                    ${hkStatuses.map(s => `<option value="${s}" ${t.taskStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
-                  </select>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    const newBtn = document.getElementById('btn-new-hk-task');
-    if (newBtn) {
-      newBtn.addEventListener('click', async () => {
-        await assignHousekeepingTask({ roomId: 1, taskStatus: 'DIRTY', notes: 'Scheduled deep clean' });
-        renderRoleDashboard();
+      container.querySelectorAll('.toggle-u-btn').forEach(b => b.addEventListener('click', async () => {
+        await updateUserStatus(b.dataset.id, b.dataset.next);
+        toast('Account status updated', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
+      }));
+    } else if (viewId === 'housekeeping') {
+      const tasks = await fetchHousekeepingTasks();
+      const canAssign = ['SUPER_ADMIN', 'ADMIN', 'HOTEL_MANAGER', 'RECEPTIONIST'].includes(role);
+      const canUpdate = ['SUPER_ADMIN', 'ADMIN', 'HOTEL_MANAGER', 'HOUSEKEEPING_STAFF'].includes(role);
+      const statuses = ['DIRTY', 'CLEANING', 'CLEAN', 'INSPECTED', 'MAINTENANCE'];
+      container.innerHTML = `
+        ${canAssign ? `
+          <div class="card" style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input id="hk-room-in" type="number" min="1" value="1" class="form-input" style="width:110px;" placeholder="Room ID" />
+            <input id="hk-notes-in" class="form-input" style="flex:1; min-width:200px;" placeholder="Cleaning instructions..." />
+            <button id="hk-assign-btn" class="btn btn-primary btn-sm">+ Assign Cleaning Task</button>
+          </div>
+        ` : ''}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Task</th><th>Suite</th><th>Assigned Staff</th><th>Notes</th><th>Status</th>${canUpdate ? '<th>Update</th>' : ''}</tr></thead>
+            <tbody>
+              ${tasks.length ? tasks.map(t => `
+                <tr>
+                  <td>#${t.taskId}</td>
+                  <td>${t.room?.propertyName || 'Room #' + t.room?.id}</td>
+                  <td>${t.assignedStaffName || 'Unassigned'}</td>
+                  <td>${t.notes || '—'}</td>
+                  <td><span class="badge ${badgeClass(t.taskStatus)}">${t.taskStatus}</span></td>
+                  ${canUpdate ? `<td>
+                    <select class="form-input hk-sel" data-id="${t.taskId}" style="padding:4px 8px; width:135px;">
+                      ${statuses.map(s => `<option value="${s}" ${t.taskStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </td>` : ''}
+                </tr>
+              `).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No housekeeping tasks found.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('hk-assign-btn')?.addEventListener('click', async () => {
+        await assignHousekeepingTask({
+          roomId: Number(document.getElementById('hk-room-in').value),
+          taskStatus: 'DIRTY',
+          notes: document.getElementById('hk-notes-in').value || 'Routine turnover',
+        });
+        toast('Housekeeping task assigned', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
       });
-    }
-    el.querySelectorAll('.hk-status-sel').forEach(sel => sel.addEventListener('change', async () => {
-      try { await updateHousekeepingStatus(sel.dataset.id, sel.value); renderRoleDashboard(); } catch (e) { alert(e.message); }
-    }));
-  } else if (tab === 'report_damage') {
-    el.innerHTML = `
-      <h3 style="margin:0 0 12px; font-size:1rem;">Report Damaged Facility / Maintenance Issue</h3>
-      <form id="hk-damage-form" style="display:flex; flex-wrap:wrap; gap:10px; max-width:650px;">
-        <input id="dmg-room-id" type="number" class="form-input" placeholder="Room ID (1-6)" value="1" style="width:120px;" required />
-        <select id="dmg-priority" class="form-input" style="width:140px;">
-          <option value="LOW">LOW</option><option value="MEDIUM" selected>MEDIUM</option><option value="HIGH">HIGH</option><option value="CRITICAL">CRITICAL</option>
-        </select>
-        <input id="dmg-desc" class="form-input" placeholder="Describe damaged facility..." style="flex:1; min-width:220px;" required />
-        <button type="submit" class="btn btn-amber">Submit Report</button>
-      </form>
-      <div id="dmg-msg" style="margin-top:8px; font-size:0.85rem;"></div>
-    `;
-    document.getElementById('hk-damage-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      await createMaintenanceRequest({
-        roomId: Number(document.getElementById('dmg-room-id').value),
-        priority: document.getElementById('dmg-priority').value,
-        description: document.getElementById('dmg-desc').value,
+      container.querySelectorAll('.hk-sel').forEach(s => s.addEventListener('change', async () => {
+        await updateHousekeepingStatus(s.dataset.id, s.value);
+        toast(`Status set to ${s.value}`, 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
+      }));
+    } else if (viewId === 'maintenance') {
+      const reqs = await fetchMaintenanceRequests().catch(() => []);
+      const canRepair = ['SUPER_ADMIN', 'ADMIN', 'HOTEL_MANAGER', 'MAINTENANCE_STAFF'].includes(role);
+      container.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 10px; font-size:0.95rem;">Report Facility Issue</h3>
+          <form id="maint-create-form" class="form-grid">
+            <input id="mr-room" type="number" min="1" value="1" class="form-input" placeholder="Room ID" required />
+            <select id="mr-prio" class="form-input"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+            <input id="mr-desc" class="form-input" placeholder="Describe issue..." required />
+            <button type="submit" class="btn btn-primary">Submit Request</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Suite</th><th>Priority</th><th>Description</th><th>Expense</th><th>Status</th>${canRepair ? '<th>Action</th>' : ''}</tr></thead>
+            <tbody>
+              ${reqs.length ? reqs.map(r => `
+                <tr>
+                  <td>#${r.requestId}</td>
+                  <td>${r.room?.propertyName || 'Room #' + r.room?.id}</td>
+                  <td><span class="badge ${badgeClass(r.priority)}">${r.priority}</span></td>
+                  <td>${r.description}</td>
+                  <td>$${r.expenseAmount || 0}</td>
+                  <td><span class="badge ${badgeClass(r.maintenanceStatus)}">${r.maintenanceStatus}</span></td>
+                  ${canRepair ? `<td style="display:flex; gap:6px;">
+                    ${r.maintenanceStatus === 'OPEN' ? `<button class="btn btn-sm btn-secondary mr-upd" data-id="${r.requestId}" data-st="IN_PROGRESS">Accept</button>` : ''}
+                    ${r.maintenanceStatus !== 'COMPLETED' ? `<button class="btn btn-sm btn-success mr-upd" data-id="${r.requestId}" data-st="COMPLETED">Complete</button>` : '—'}
+                  </td>` : ''}
+                </tr>
+              `).join('') : `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No maintenance requests.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('maint-create-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        await createMaintenanceRequest({
+          roomId: Number(document.getElementById('mr-room').value),
+          priority: document.getElementById('mr-prio').value,
+          description: document.getElementById('mr-desc').value.trim(),
+        });
+        toast('Maintenance request submitted', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
       });
-      document.getElementById('dmg-msg').innerHTML = '<span style="color:#34d399;">✓ Maintenance request logged!</span>';
-    });
-  } else if (tab === 'maintenance') {
-    const reqs = await fetchMaintenanceRequests();
-    el.innerHTML = `
-      <h3 style="margin:0 0 12px; font-size:1rem;">Maintenance Requests (${reqs.length})</h3>
-      <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.83rem;">
-          <thead>
-            <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8;">
-              <th style="padding:8px;">ID</th><th>Room</th><th>Priority</th><th>Description</th><th>Expense ($)</th><th>Status</th><th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${reqs.map(r => `
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:8px;">#${r.requestId}</td>
-                <td>${r.room?.propertyName || 'Room #' + r.room?.id}</td>
-                <td><span style="color:${r.priority === 'CRITICAL' ? '#f43f5e' : '#f59e0b'}; font-weight:600;">${r.priority}</span></td>
-                <td>${r.description}</td>
-                <td>$${r.expenseAmount || 0}</td>
-                <td><strong>${r.maintenanceStatus}</strong></td>
-                <td style="display:flex; gap:6px; padding:6px 0;">
-                  ${r.maintenanceStatus === 'OPEN' ? `<button class="btn btn-secondary btn-sm maint-upd" data-id="${r.requestId}" data-st="IN_PROGRESS">Accept</button>` : ''}
-                  ${r.maintenanceStatus !== 'COMPLETED' ? `<button class="btn btn-primary btn-sm maint-upd" data-id="${r.requestId}" data-st="COMPLETED">Complete</button>` : ''}
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    el.querySelectorAll('.maint-upd').forEach(btn => btn.addEventListener('click', async () => {
-      const expense = btn.dataset.st === 'COMPLETED' ? 125.00 : 0;
-      await updateMaintenanceStatus(btn.dataset.id, {
-        maintenanceStatus: btn.dataset.st,
-        repairNotes: 'Repaired and verified by engineering',
-        expenseAmount: expense,
+      container.querySelectorAll('.mr-upd').forEach(b => b.addEventListener('click', async () => {
+        await updateMaintenanceStatus(b.dataset.id, {
+          maintenanceStatus: b.dataset.st,
+          repairNotes: 'Completed by engineering team',
+          expenseAmount: b.dataset.st === 'COMPLETED' ? 75 : 0,
+        });
+        toast(`Request marked ${b.dataset.st}`, 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
+      }));
+    } else if (viewId === 'restaurant') {
+      const orders = await fetchRestaurantOrders();
+      const statuses = ['PENDING', 'PREPARING', 'READY', 'SERVED', 'CANCELLED'];
+      container.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 10px; font-size:0.95rem;">Create Dining / Room-Service Order</h3>
+          <form id="rest-form" class="form-grid">
+            <input id="ro-guest" class="form-input" placeholder="Guest Name" required />
+            <input id="ro-room" type="number" class="form-input" placeholder="Room ID (optional)" />
+            <input id="ro-item" class="form-input" placeholder="Menu Item" required />
+            <input id="ro-price" type="number" min="1" step="0.01" class="form-input" placeholder="Price ($)" required />
+            <button type="submit" class="btn btn-primary">Create Order</button>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Order</th><th>Guest</th><th>Room</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              ${orders.length ? orders.map(o => `
+                <tr>
+                  <td>#${o.orderId}</td>
+                  <td>${o.guestName}</td>
+                  <td>${o.roomId ? 'Room #' + o.roomId : 'Dining Hall'}</td>
+                  <td>${(o.items || []).map(i => `${i.quantity}x ${i.itemName}`).join(', ') || 'Order'}</td>
+                  <td>$${o.totalAmount}</td>
+                  <td>
+                    <select class="form-input ro-sel" data-id="${o.orderId}" ${(o.orderStatus === 'SERVED' || o.orderStatus === 'CANCELLED') ? 'disabled' : ''} style="padding:4px 8px; width:130px;">
+                      ${statuses.map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </td>
+                </tr>
+              `).join('') : `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No orders yet.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('rest-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        await createRestaurantOrder({
+          guestName: document.getElementById('ro-guest').value.trim(),
+          roomId: document.getElementById('ro-room').value || null,
+          items: [{ itemName: document.getElementById('ro-item').value.trim(), quantity: 1, unitPrice: Number(document.getElementById('ro-price').value) }],
+        });
+        toast('Order created', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
       });
-      renderRoleDashboard();
-    }));
-  } else if (tab === 'restaurant') {
-    const orders = await fetchRestaurantOrders();
-    const statuses = ['PENDING', 'PREPARING', 'READY', 'SERVED', 'CANCELLED'];
-    el.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-        <h3 style="margin:0; font-size:1rem;">Restaurant & In-Room Dining Orders (${orders.length})</h3>
-        <form id="rest-new-form" style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input id="ro-guest" class="form-input" placeholder="Guest Name" value="Rahul Kumar" style="width:130px; padding:5px 8px; font-size:0.82rem;" required />
-          <input id="ro-room" type="number" class="form-input" placeholder="Room ID" value="1" style="width:85px; padding:5px 8px; font-size:0.82rem;" />
-          <input id="ro-item" class="form-input" placeholder="Dish Name" value="Truffle Risotto & Champagne" style="width:190px; padding:5px 8px; font-size:0.82rem;" required />
-          <input id="ro-price" type="number" class="form-input" value="145" style="width:80px; padding:5px 8px; font-size:0.82rem;" required />
-          <button type="submit" class="btn btn-primary btn-sm">+ New Order</button>
-        </form>
-      </div>
-      <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.83rem;">
-          <thead>
-            <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8;">
-              <th style="padding:8px;">Order</th><th>Guest</th><th>Room</th><th>Items</th><th>Total</th><th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${orders.map(o => `
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:8px;">#${o.orderId}</td>
-                <td>${o.guestName}</td>
-                <td>${o.roomId ? 'Suite #' + o.roomId : 'Walk-in'}</td>
-                <td>${(o.items || []).map(i => `${i.quantity}x ${i.itemName}`).join(', ') || 'Custom Order'}</td>
-                <td>$${o.totalAmount}</td>
-                <td>
-                  <select class="form-input rest-st-sel" data-id="${o.orderId}" ${o.orderStatus === 'SERVED' || o.orderStatus === 'CANCELLED' ? 'disabled' : ''} style="padding:4px 8px; font-size:0.78rem; width:125px;">
-                    ${statuses.map(s => `<option value="${s}" ${o.orderStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
-                  </select>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    document.getElementById('rest-new-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      await createRestaurantOrder({
-        guestName: document.getElementById('ro-guest').value,
-        roomId: document.getElementById('ro-room').value || null,
-        items: [{ itemName: document.getElementById('ro-item').value, quantity: 1, unitPrice: Number(document.getElementById('ro-price').value) }],
-      });
-      renderRoleDashboard();
-    });
-    el.querySelectorAll('.rest-st-sel').forEach(sel => sel.addEventListener('change', async () => {
-      try { await updateRestaurantOrderStatus(sel.dataset.id, sel.value); renderRoleDashboard(); } catch (e) { alert(e.message); }
-    }));
-  } else if (tab === 'finance' || tab === 'invoices') {
-    const [report, payments, invoices] = await Promise.all([
-      fetchFinancialReports().catch(() => ({ totalRevenue: 0, dailyRevenue: 0, weeklyRevenue: 0, monthlyRevenue: 0, totalRefunded: 0 })),
-      fetchPayments().catch(() => []),
-      fetchInvoices().catch(() => []),
-    ]);
-    el.innerHTML = `
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:16px;">
-        ${kpiCard('Daily Revenue', `$${Number(report.dailyRevenue || 0).toLocaleString()}`, '#34d399')}
-        ${kpiCard('Weekly Revenue', `$${Number(report.weeklyRevenue || 0).toLocaleString()}`, '#38bdf8')}
-        ${kpiCard('Monthly Revenue', `$${Number(report.monthlyRevenue || 0).toLocaleString()}`, '#f59e0b')}
-        ${kpiCard('Total Refunded', `$${Number(report.totalRefunded || 0).toLocaleString()}`, '#f43f5e')}
-      </div>
-      <h3 style="margin:0 0 8px; font-size:0.95rem;">Invoices (${invoices.length}) & Payment Ledger (${payments.length})</h3>
-      <div style="overflow-x:auto; max-height:280px; overflow-y:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
-          <thead>
-            <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8;">
-              <th style="padding:6px;">Payment ID</th><th>Booking Ref</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${payments.slice(0, 20).map(p => `
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:6px;">#${p.id}</td>
-                <td>${p.bookingReference || 'BK-' + p.bookingId}</td>
-                <td>$${p.amount}</td>
-                <td>${p.paymentMethod || 'CARD'}</td>
-                <td><strong>${p.status}</strong></td>
-                <td>
-                  ${p.status === 'COMPLETED' ? `<button class="btn btn-secondary btn-sm refund-btn" data-id="${p.id}">Refund</button>` : '—'}
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-    el.querySelectorAll('.refund-btn').forEach(btn => btn.addEventListener('click', async () => {
-      try { await refundPayment(btn.dataset.id, { reason: 'Accountant approved refund' }); renderRoleDashboard(); } catch (e) { alert(e.message); }
-    }));
-  } else if (tab === 'audit') {
-    const logs = await fetchAuditLogs();
-    el.innerHTML = `
-      <h3 style="margin:0 0 10px; font-size:1rem;">System Security & Audit Trail (Latest ${logs.length})</h3>
-      <div style="overflow-x:auto; max-height:320px; overflow-y:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.81rem;">
-          <thead>
-            <tr style="text-align:left; border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8;">
-              <th style="padding:6px;">Time</th><th>User</th><th>Module</th><th>Action</th><th>Details</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${logs.map(l => `
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-                <td style="padding:6px;">${(l.timestamp || '').replace('T', ' ').substring(0, 19)}</td>
-                <td><strong>${l.username || 'system'}</strong></td>
-                <td>${l.moduleName}</td>
-                <td><code>${l.action}</code></td>
-                <td>${l.details || '—'}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  } else if (tab === 'guest_overview') {
-    const bookings = await getUserBookings(getCurrentUser()).catch(() => []);
-    el.innerHTML = `
-      <h3 style="margin:0 0 12px; font-size:1rem;">My Stays, Payments & Invoices (${bookings.length})</h3>
-      <div style="display:grid; gap:10px;">
-        ${bookings.length === 0 ? '<p style="color:#94a3b8;">No bookings yet. Browse suites below to make your first reservation!</p>' :
-          bookings.map(b => `
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding:12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
-              <div>
-                <strong>Booking #${b.id}</strong> &bull; Suite #${b.roomId} &bull; ${b.checkInDate} to ${b.checkOutDate}
-                <div style="font-size:0.8rem; color:#94a3b8;">Status: <strong>${b.status}</strong> &bull; Total: ${b.totalAmount ? '$' + b.totalAmount : 'Standard Rate'}</div>
+      container.querySelectorAll('.ro-sel').forEach(s => s.addEventListener('change', async () => {
+        await updateRestaurantOrderStatus(s.dataset.id, s.value);
+        toast(`Order status: ${s.value}`, 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
+      }));
+    } else if (viewId === 'finance') {
+      const [report, payments, invoices] = await Promise.all([
+        fetchFinancialReports(),
+        fetchPayments(),
+        fetchInvoices(),
+      ]);
+      container.innerHTML = `
+        <div class="kpi-grid">
+          ${kpi('Daily Revenue', `$${Number(report.dailyRevenue || 0).toLocaleString()}`)}
+          ${kpi('Weekly Revenue', `$${Number(report.weeklyRevenue || 0).toLocaleString()}`)}
+          ${kpi('Monthly Revenue', `$${Number(report.monthlyRevenue || 0).toLocaleString()}`)}
+          ${kpi('Total Refunded', `$${Number(report.totalRefunded || 0).toLocaleString()}`)}
+        </div>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table>
+            <thead><tr><th>Payment</th><th>Booking</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${payments.slice(0, 25).map(p => `
+                <tr>
+                  <td>#${p.id}</td>
+                  <td>${p.bookingReference || 'BK-' + p.bookingId}</td>
+                  <td>$${p.amount}</td>
+                  <td>${p.paymentMethod || 'CARD'}</td>
+                  <td><span class="badge ${badgeClass(p.status)}">${p.status}</span></td>
+                  <td>${p.status === 'COMPLETED' ? `<button class="btn btn-sm btn-danger refund-btn" data-id="${p.id}">Refund</button>` : '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Invoice #</th><th>Booking</th><th>Subtotal</th><th>Tax</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+              ${invoices.slice(0, 20).map(i => `
+                <tr>
+                  <td><strong>${i.invoiceNumber}</strong></td>
+                  <td>#${i.bookingId}</td>
+                  <td>$${i.subtotalAmount}</td>
+                  <td>$${i.taxAmount}</td>
+                  <td><strong>$${i.totalAmount}</strong></td>
+                  <td><span class="badge ${badgeClass(i.invoiceStatus)}">${i.invoiceStatus}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      container.querySelectorAll('.refund-btn').forEach(b => b.addEventListener('click', async () => {
+        await refundPayment(b.dataset.id, { reason: 'Authorized refund' });
+        toast('Refund processed', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
+      }));
+    } else if (viewId === 'reviews') {
+      const reviews = await fetchReviews(1).catch(() => []);
+      container.innerHTML = `
+        <div class="card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 10px; font-size:0.95rem;">Submit Review or Complaint</h3>
+          <form id="rev-form" class="form-grid">
+            <input id="rv-room" type="number" min="1" value="1" class="form-input" placeholder="Room ID" required />
+            <select id="rv-type" class="form-input"><option value="REVIEW">Review</option><option value="COMPLAINT">Complaint</option></select>
+            <select id="rv-rating" class="form-input"><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option></select>
+            <input id="rv-comment" class="form-input" placeholder="Your feedback..." required />
+            <button type="submit" class="btn btn-primary">Submit</button>
+          </form>
+        </div>
+        <div class="card-grid">
+          ${reviews.map(r => `
+            <div class="card">
+              <div style="display:flex; justify-content:space-between;">
+                <strong>${r.guestName}</strong>
+                <span class="badge badge-warning">${r.rating} / 5 ★</span>
               </div>
-              <div style="display:flex; gap:8px;">
-                <button class="btn btn-secondary btn-sm dl-inv-btn" data-id="${b.id}">📄 Download Voucher/Invoice</button>
-                ${b.status === 'CONFIRMED' ? `<button class="btn btn-amber btn-sm pay-now-btn" data-id="${b.id}" data-amt="${b.totalAmount || 500}">💳 Pay Now</button>` : ''}
-              </div>
+              <p style="margin:8px 0 0; font-size:0.86rem; color:var(--text-muted);">${r.comment}</p>
             </div>
           `).join('')}
-      </div>
-    `;
-    el.querySelectorAll('.dl-inv-btn').forEach(btn => btn.addEventListener('click', () => downloadVoucherPdf(btn.dataset.id)));
-    el.querySelectorAll('.pay-now-btn').forEach(btn => btn.addEventListener('click', async () => {
-      try {
-        await processPayment({ bookingId: Number(btn.dataset.id), amount: Number(btn.dataset.amt), paymentMethod: 'CARD' });
-        alert('Payment verified and recorded!');
-        renderRoleDashboard();
-      } catch (e) { alert(e.message); }
-    }));
-  } else if (tab === 'profile') {
-    const prof = await fetchMyProfile();
-    el.innerHTML = `
-      <h3 style="margin:0 0 12px; font-size:1rem;">My Account & Profile Settings</h3>
-      <form id="my-profile-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; max-width:720px;">
-        <div><label class="form-label">Full Name</label><input id="pf-fullname" class="form-input" value="${prof.fullName || ''}" /></div>
-        <div><label class="form-label">Email</label><input id="pf-email" class="form-input" value="${prof.email || ''}" /></div>
-        <div><label class="form-label">Phone</label><input id="pf-phone" class="form-input" value="${prof.phone || ''}" /></div>
-        <div><label class="form-label">Address</label><input id="pf-address" class="form-input" value="${prof.address || ''}" /></div>
-        <div><label class="form-label">ID Number</label><input id="pf-idnum" class="form-input" value="${prof.identificationNumber || ''}" /></div>
-        <div style="display:flex; align-items:flex-end;"><button type="submit" class="btn btn-primary">Save Profile</button></div>
-      </form>
-      <div id="pf-msg" style="margin-top:10px; font-size:0.84rem;"></div>
-    `;
-    document.getElementById('my-profile-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      await updateMyProfile({
-        fullName: document.getElementById('pf-fullname').value,
-        email: document.getElementById('pf-email').value,
-        phone: document.getElementById('pf-phone').value,
-        address: document.getElementById('pf-address').value,
-        identificationNumber: document.getElementById('pf-idnum').value,
+        </div>
+      `;
+      document.getElementById('rev-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        await createReview({
+          roomId: Number(document.getElementById('rv-room').value),
+          guestName: user,
+          rating: Number(document.getElementById('rv-rating').value),
+          comment: document.getElementById('rv-comment').value.trim(),
+        });
+        toast('Feedback submitted', 'success');
+        renderRoleView(viewId, container, { openBookingModal, toast });
       });
-      document.getElementById('pf-msg').innerHTML = '<span style="color:#34d399;">✓ Profile saved!</span>';
-    });
+    } else if (viewId === 'concierge') {
+      container.innerHTML = `
+        <div class="card" style="max-width:680px;">
+          <h3 style="margin:0 0 12px;">AI Concierge Suite Advisor</h3>
+          <form id="concierge-form" class="form-grid">
+            <select id="cc-style" class="form-input"><option value="CELESTIAL">Celestial Observatory</option><option value="OCEANIC">Oceanic Lagoon</option><option value="ALPINE">Alpine Retreat</option></select>
+            <input id="cc-guests" type="number" min="1" value="2" class="form-input" />
+            <select id="cc-budget" class="form-input"><option value="PREMIUM">Premium</option><option value="ULTRA_LUXURY">Ultra Luxury</option></select>
+            <button type="submit" class="btn btn-primary">Generate Itinerary</button>
+          </form>
+          <div id="cc-result" style="margin-top:14px;"></div>
+        </div>
+      `;
+      document.getElementById('concierge-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const res = await getConciergeRecommendation({
+          travelStyle: document.getElementById('cc-style').value,
+          guestCount: Number(document.getElementById('cc-guests').value),
+          budgetPreference: document.getElementById('cc-budget').value,
+        });
+        document.getElementById('cc-result').innerHTML = `
+          <div class="card" style="background:var(--surface-alt);">
+            <strong>Recommended: ${res.recommendedSuiteName}</strong> (Match: ${res.confidenceScore}%)
+            <p style="font-size:0.85rem; color:var(--text-muted); margin:6px 0;">${res.curatedThreeDayItinerary || ''}</p>
+          </div>
+        `;
+      });
+    } else if (viewId === 'audit') {
+      const logs = await fetchAuditLogs();
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Timestamp</th><th>User</th><th>Module</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody>
+              ${logs.map(l => `
+                <tr>
+                  <td>${(l.timestamp || '').replace('T', ' ').substring(0, 19)}</td>
+                  <td><strong>${l.username || 'system'}</strong></td>
+                  <td>${l.moduleName}</td>
+                  <td><code>${l.action}</code></td>
+                  <td>${l.details || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (viewId === 'profile') {
+      const prof = await fetchMyProfile();
+      container.innerHTML = `
+        <div class="card" style="max-width:640px;">
+          <h3 style="margin:0 0 12px;">Profile & Account Settings</h3>
+          <form id="prof-form" class="form-grid">
+            <div class="form-group"><label class="form-label">Full Name</label><input id="pf-name" class="form-input" value="${prof.fullName || ''}" /></div>
+            <div class="form-group"><label class="form-label">Email</label><input id="pf-email" type="email" class="form-input" value="${prof.email || ''}" /></div>
+            <div class="form-group"><label class="form-label">Phone</label><input id="pf-phone" class="form-input" value="${prof.phone || ''}" /></div>
+            <div class="form-group"><label class="form-label">Address</label><input id="pf-addr" class="form-input" value="${prof.address || ''}" /></div>
+            <div class="form-group"><label class="form-label">ID / Passport</label><input id="pf-id" class="form-input" value="${prof.identificationNumber || ''}" /></div>
+            <div style="display:flex; align-items:flex-end; margin-bottom:12px;"><button type="submit" class="btn btn-primary" style="width:100%;">Save Changes</button></div>
+          </form>
+        </div>
+      `;
+      document.getElementById('prof-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        await updateMyProfile({
+          fullName: document.getElementById('pf-name').value.trim(),
+          email: document.getElementById('pf-email').value.trim(),
+          phone: document.getElementById('pf-phone').value.trim(),
+          address: document.getElementById('pf-addr').value.trim(),
+          identificationNumber: document.getElementById('pf-id').value.trim(),
+        });
+        toast('Profile updated', 'success');
+      });
+    }
+  } catch (err) {
+    container.innerHTML = `<div class="alert-error">${err.message}</div>`;
   }
 }
 
-function kpiCard(label, value, color) {
+function renderBookingsTable(bookings, role, compact) {
+  if (!bookings.length) return `<div class="state-box">No reservations found.</div>`;
+  const isStaff = ['SUPER_ADMIN', 'ADMIN', 'HOTEL_MANAGER', 'RECEPTIONIST'].includes(role);
   return `
-    <div style="padding: 14px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
-      <div style="font-size: 0.76rem; color: #94a3b8; text-transform: uppercase;">${label}</div>
-      <div style="font-size: 1.4rem; font-weight: 700; color: ${color}; margin-top: 4px;">${value}</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Guest</th><th>Suite</th><th>Dates</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${bookings.slice(0, compact ? 8 : 40).map(b => `
+            <tr>
+              <td>#${b.id}</td>
+              <td>${b.guestName || 'Guest'}</td>
+              <td>Suite #${b.roomId}</td>
+              <td>${b.checkInDate} &rarr; ${b.checkOutDate}</td>
+              <td>${b.totalAmount ? '$' + b.totalAmount : '—'}</td>
+              <td><span class="badge ${badgeClass(b.status)}">${b.status}</span></td>
+              <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${isStaff && b.status === 'CONFIRMED' ? `<button class="btn btn-sm btn-primary ci-btn" data-id="${b.id}">Check In</button>` : ''}
+                ${isStaff && b.status === 'CHECKED_IN' ? `<button class="btn btn-sm btn-success co-btn" data-id="${b.id}">Check Out</button>` : ''}
+                ${role === 'GUEST' && b.status === 'CONFIRMED' ? `<button class="btn btn-sm btn-primary pay-btn" data-id="${b.id}" data-amt="${b.totalAmount || 500}">Pay</button>` : ''}
+                ${b.status === 'CONFIRMED' ? `<button class="btn btn-sm btn-danger cx-btn" data-id="${b.id}">Cancel</button>` : ''}
+                <button class="btn btn-sm btn-secondary pdf-btn" data-id="${b.id}">Voucher</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
     </div>
   `;
+}
+
+function bindBookingActions(container, viewId, { openBookingModal, toast }) {
+  container.querySelectorAll('.ci-btn').forEach(b => b.addEventListener('click', async () => {
+    await checkInBooking(b.dataset.id);
+    toast(`Booking #${b.dataset.id} checked in`, 'success');
+    renderRoleView(viewId, container, { openBookingModal, toast });
+  }));
+  container.querySelectorAll('.co-btn').forEach(b => b.addEventListener('click', async () => {
+    await checkOutBooking(b.dataset.id);
+    toast(`Booking #${b.dataset.id} checked out & invoice issued`, 'success');
+    renderRoleView(viewId, container, { openBookingModal, toast });
+  }));
+  container.querySelectorAll('.cx-btn').forEach(b => b.addEventListener('click', async () => {
+    await cancelBooking(b.dataset.id);
+    toast(`Booking #${b.dataset.id} cancelled`, 'success');
+    renderRoleView(viewId, container, { openBookingModal, toast });
+  }));
+  container.querySelectorAll('.pay-btn').forEach(b => b.addEventListener('click', async () => {
+    await processPayment({ bookingId: Number(b.dataset.id), amount: Number(b.dataset.amt), paymentMethod: 'CARD' });
+    toast('Payment processed', 'success');
+    renderRoleView(viewId, container, { openBookingModal, toast });
+  }));
+  container.querySelectorAll('.pdf-btn').forEach(b => b.addEventListener('click', () => downloadVoucherPdf(b.dataset.id)));
 }

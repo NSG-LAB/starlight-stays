@@ -84,6 +84,7 @@ public class RoomController {
      */
     @CacheEvict(value = "rooms", allEntries = true)
     @PutMapping("/rooms/{id}/status")
+    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER", "RECEPTIONIST", "HOUSEKEEPING_STAFF", "MAINTENANCE_STAFF"})
     public ResponseEntity<Room> updateRoomStatus(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
         return roomRepository.findById(id).map(room -> {
             String status = String.valueOf(payload.getOrDefault("roomStatus", room.getRoomStatus())).toUpperCase();

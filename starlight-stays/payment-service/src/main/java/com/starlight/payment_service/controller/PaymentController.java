@@ -36,6 +36,7 @@ public class PaymentController {
     }
 
     @GetMapping("/payments/booking/{bookingId}")
+    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER", "RECEPTIONIST", "ACCOUNTANT", "GUEST"})
     public List<Payment> getPaymentsByBooking(@PathVariable Long bookingId) {
         return paymentRepository.findByBookingIdOrderByProcessedAtDesc(bookingId);
     }
@@ -139,6 +140,7 @@ public class PaymentController {
     }
 
     @GetMapping("/invoices/booking/{bookingId}")
+    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER", "RECEPTIONIST", "ACCOUNTANT", "GUEST"})
     public List<Invoice> getInvoicesByBooking(@PathVariable Long bookingId) {
         return invoiceRepository.findByBookingIdOrderByIssuedDateDesc(bookingId);
     }

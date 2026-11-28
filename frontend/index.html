@@ -1,563 +1,88 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Starlight Stays | Resilient Microservices Luxury Hospitality</title>
-  <meta name="description"
-    content="Starlight Stays luxury hospitality platform powered by Spring Cloud microservices architecture, API Gateway, Eureka discovery, RabbitMQ, and Resilience4j circuit breakers." />
-
-  <!-- SockJS and STOMP -->
-  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
-
-  <link rel="stylesheet" href="./src/index.css" />
-</head>
-
-<body>
-  <div id="app">
-    <!-- Top Resilience Alert Banner (shown when circuit breaker opens or 503 intercepted) -->
-    <div id="circuit-breaker-banner" class="resilience-banner hidden">
-      <div class="resilience-content">
-        <span class="resilience-icon">⚡</span>
-        <div class="resilience-text">
-          <strong>Resilience4j Circuit Breaker Active:</strong>
-          <span id="cb-banner-message">Downstream booking service is temporarily protected. Requests are routing to
-            /fallback/bookings.</span>
-        </div>
-      </div>
-      <div style="display: flex; gap: 8px;">
-        <button id="btn-retry-cb" class="btn btn-sm btn-secondary">Retry Endpoint</button>
-        <button id="btn-dismiss-cb" class="btn btn-sm btn-ghost">Dismiss</button>
-      </div>
-    </div>
-
-    <!-- Navigation Header -->
-    <header class="navbar">
-      <div class="brand" id="brand-logo">
-        <div class="brand-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <polygon
-              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-            </polygon>
-          </svg>
-        </div>
-        <div class="brand-title">
-          STARLIGHT STAYS
-          <span class="brand-subtitle">Resilient Cloud Mesh</span>
-        </div>
-      </div>
-
-      <div class="nav-center">
-        <!-- WebSocket Real-time Status -->
-        <div class="status-pill" id="ws-status-pill"
-          title="WebSocket STOMP listener on /ws-starlight (/topic/payments)">
-          <div class="dot disconnected" id="ws-status-dot"></div>
-          <span id="ws-status-text">WS: Disconnected</span>
-        </div>
-
-        <!-- API Gateway Status -->
-        <div class="status-pill" id="gateway-status-pill" title="Spring Cloud API Gateway Port 8080">
-          <div class="dot connected"></div>
-          <span>Gateway: 8080</span>
-        </div>
-      </div>
-
-      <div class="nav-actions">
-        <!-- Live Notifications & Vouchers -->
-        <button id="btn-open-notifications" class="btn btn-secondary btn-sm" title="VIP Vouchers & Event Notifications"
-          style="position: relative;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          Notifications
-          <span id="notification-badge" class="badge-count" style="display: none;">0</span>
-        </button>
-
-        <!-- Intelligent AI Concierge -->
-        <button id="btn-open-concierge" class="btn btn-secondary btn-sm"
-          title="AI Suite Recommendations & Curated Itinerary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <polygon
-              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-            </polygon>
-          </svg>
-          AI Concierge
-        </button>
-
-        <!-- Admin Revenue & Occupancy Analytics -->
-        <button id="btn-open-analytics" class="btn btn-secondary btn-sm"
-          title="Real-Time Admin Revenue & Occupancy Analytics">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"></line>
-            <line x1="12" y1="20" x2="12" y2="4"></line>
-            <line x1="6" y1="20" x2="6" y2="14"></line>
-          </svg>
-          Analytics
-        </button>
-
-        <!-- My Bookings Action Button -->
-        <button id="btn-open-my-bookings" class="btn btn-secondary btn-sm" title="View your active reservations">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          My Bookings
-        </button>
-
-        <!-- User Session Controls -->
-        <button id="btn-open-role-hub" class="btn btn-primary btn-sm hidden" title="Open Role Workspace">
-          Role Workspace
-        </button>
-
-        <div id="user-logged-in-wrap" class="user-badge hidden">
-          <div class="user-avatar" id="nav-avatar">A</div>
-          <span class="user-name" id="nav-username">admin</span>
-          <span id="nav-role-badge"
-            style="font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); margin-left: 4px;"></span>
-          <button id="btn-logout" class="btn btn-ghost btn-sm" title="Log out">Sign Out</button>
-        </div>
-
-        <button id="btn-open-login" class="btn btn-primary btn-sm">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-            <polyline points="10 17 15 12 10 7"></polyline>
-            <line x1="15" y1="12" x2="3" y2="12"></line>
-          </svg>
-          Sign In
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Container -->
-    <main class="main-container">
-      <!-- Role-Based Multi-User Operations Hub -->
-      <section id="role-dashboard-section" class="hidden"></section>
-
-      <!-- Hero Section -->
-      <section class="hero">
-        <div class="hero-left">
-          <div class="hero-tag">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polygon points="12 8 8 12 12 16 12 8"></polygon>
-            </svg>
-            Spring Cloud Microservices Architecture
-          </div>
-          <h1 class="hero-title">Celestial Stays Under <span>Infinite Stars</span></h1>
-          <p class="hero-desc">
-            Explore world-class luxury stays routed via API Gateway with automated JWT security, RabbitMQ event
-            dispatching, real-time WebSocket payment notifications, and Resilience4j circuit breakers.
-          </p>
-          <div class="hero-actions">
-            <button id="btn-open-booking-modal" class="btn btn-primary">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-              </svg>
-              ✨ Reserve a Luxury Stay
-            </button>
-            <button id="btn-test-cb" class="btn btn-amber">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-              </svg>
-              Test Circuit Breaker Fallback (503)
-            </button>
-          </div>
-        </div>
-
-        <div class="hero-stats">
-          <div class="stat-box">
-            <div class="stat-value" id="stat-total-rooms">6</div>
-            <div class="stat-label">Luxury Suites</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" id="stat-active-rate">100%</div>
-            <div class="stat-label">Availability</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" id="stat-events-count">0</div>
-            <div class="stat-label">Live Events</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" style="color: var(--accent-emerald);">ACTIVE</div>
-            <div class="stat-label">Circuit Health</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Search & Filters Strip -->
-      <section class="control-strip">
-        <div class="search-filter-bar">
-          <div class="search-input-wrap">
-            <span class="search-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </span>
-            <input type="text" id="search-query" class="search-input"
-              placeholder="Search stays by property name or suite style..." />
-          </div>
-
-          <select id="filter-type" class="filter-select">
-            <option value="ALL">All Categories</option>
-            <option value="Penthouse">Penthouse</option>
-            <option value="Villa">Villa</option>
-            <option value="Chalet">Chalet</option>
-            <option value="Bungalow">Bungalow</option>
-            <option value="Studio">Studio</option>
-          </select>
-
-          <!-- Price Point Filter -->
-          <select id="filter-price" class="filter-select">
-            <option value="ALL">All Price Tiers</option>
-            <option value="UNDER_400">Under $400 / night</option>
-            <option value="400_700">$400 – $700 / night</option>
-            <option value="ABOVE_700">$700+ / night</option>
-          </select>
-
-          <select id="filter-availability" class="filter-select">
-            <option value="ALL">All Listings</option>
-            <option value="AVAILABLE" selected>Available Only</option>
-            <option value="BOOKED">Reserved Only</option>
-          </select>
-        </div>
-
-        <div class="action-toolbar">
-          <button id="btn-refresh-rooms" class="btn btn-secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-            Refresh Catalog
-          </button>
-        </div>
-      </section>
-
-      <!-- Room Catalog Grid -->
-      <section id="rooms-container" class="catalog-grid">
-        <div class="empty-state">
-          <div class="empty-icon">✨</div>
-          <h3>Connecting to Room Service through API Gateway...</h3>
-          <p style="color: var(--text-muted); margin-top: 6px;">Fetching luxury properties via GET /api/rooms</p>
-        </div>
-      </section>
-
-      <!-- Bottom Microservice & Live Stream Panels -->
-      <section class="bottom-panels">
-        <!-- Live WebSocket STOMP Stream -->
-        <div class="panel-card">
-          <div class="panel-header">
-            <div class="panel-title">
-              <span style="color: var(--accent-emerald);">⚡</span>
-              Real-time Event Stream (STOMP /ws-starlight)
-            </div>
-            <button id="btn-clear-events" class="btn btn-ghost btn-sm">Clear Feed</button>
-          </div>
-          <div class="event-feed" id="live-event-feed">
-            <div class="event-item" style="opacity: 0.7;">
-              <div class="event-item-head">
-                <span class="event-item-title" style="color: var(--accent-cyan);">Broker Connected</span>
-                <span class="event-item-time">Ready</span>
-              </div>
-              <div class="event-item-ref">Subscribed to destination: /topic/payments</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Resilience4j & Service Discovery Panel -->
-        <div class="panel-card">
-          <div class="panel-header">
-            <div class="panel-title">
-              <span style="color: var(--accent-cyan);">🛡️</span>
-              Architecture & Circuit Breaker Health
-            </div>
-            <button id="btn-refresh-health" class="btn btn-ghost btn-sm">Ping Services</button>
-          </div>
-
-          <div class="cb-grid">
-            <div class="cb-item">
-              <div class="cb-item-name">Edge Router</div>
-              <div class="cb-item-val" style="color: var(--accent-emerald);">API Gateway (8080)</div>
-            </div>
-            <div class="cb-item">
-              <div class="cb-item-name">Circuit Breaker</div>
-              <div class="cb-item-val" style="color: var(--accent-cyan);">bookingCircuitBreaker</div>
-            </div>
-            <div class="cb-item">
-              <div class="cb-item-name">Fallback Route</div>
-              <div class="cb-item-val" style="font-family: monospace; font-size: 0.85rem;">/fallback/bookings (503)
-              </div>
-            </div>
-            <div class="cb-item">
-              <div class="cb-item-name">Service Discovery</div>
-              <div class="cb-item-val" style="color: var(--accent-emerald);">Eureka (8761)</div>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 10px; margin-top: 8px;">
-            <button id="btn-trigger-cb-test" class="btn btn-sm btn-secondary" style="flex: 1;">
-              Trigger Direct 503 Fallback
-            </button>
-            <button id="btn-trigger-amqp-test" class="btn btn-sm btn-primary" style="flex: 1;">
-              Dispatch AMQP Event
-            </button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Multi-Step Interactive Booking Modal -->
-    <div id="booking-modal" class="modal-backdrop hidden">
-      <div class="modal-content modal-lg">
-        <div class="modal-header">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Starlight Stays — Hotel Management System</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Role-Filtered Sidebar -->
+      <aside id="app-sidebar" class="sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand">
           <div>
-            <h3 id="modal-room-name">Reserve Celestial Stay</h3>
-            <span style="font-size: 0.76rem; color: var(--text-muted);">Transactional Microservices Saga Workflow</span>
+            <div class="brand-title">Starlight Stays</div>
+            <div class="brand-sub">Hotel Management System</div>
           </div>
-          <button id="btn-close-booking-modal" class="modal-close">&times;</button>
+          <button id="btn-close-sidebar" class="btn btn-sm btn-secondary mobile-only" aria-label="Close menu">&times;</button>
         </div>
 
-        <!-- Step Indicator Bar -->
-        <div class="step-indicator-bar" style="margin-top: 20px;">
-          <div class="step-bubble active" id="step-bubble-1">
-            <div class="bubble-number">1</div>
-            <span class="bubble-label">Stay & Dates</span>
-          </div>
-          <div class="step-bubble" id="step-bubble-2">
-            <div class="bubble-number">2</div>
-            <span class="bubble-label">Guest Info</span>
-          </div>
-          <div class="step-bubble" id="step-bubble-3">
-            <div class="bubble-number">3</div>
-            <span class="bubble-label">Confirm Saga</span>
+        <div class="sidebar-user">
+          <div class="avatar" id="nav-avatar">G</div>
+          <div style="min-width: 0;">
+            <div id="nav-username" style="font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Guest</div>
+            <div id="nav-role-badge" class="badge badge-info" style="margin-top: 2px;">GUEST</div>
           </div>
         </div>
 
-        <form id="booking-form">
-          <input type="hidden" id="booking-room-id" />
+        <nav id="sidebar-nav" class="sidebar-nav"></nav>
 
-          <!-- STEP 1: Stay & Dates -->
-          <div id="booking-step-1" class="modal-body">
-            <div class="form-group">
-              <label class="form-label">Select Luxury Property</label>
-              <select id="booking-room-select" class="form-input">
-                <option value="">Loading suites from database...</option>
-              </select>
-            </div>
-
-            <div class="form-group"
-              style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.02); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-              <div>
-                <span class="form-label" style="margin-bottom: 0;">Nightly Rate</span>
-                <span id="booking-property-badge" style="font-size: 0.78rem; color: var(--text-muted);">Signature
-                  Suite</span>
-              </div>
-              <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent-cyan);" id="booking-rate-display">
-                $0.00 <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 400;">/ night</span>
-              </div>
-            </div>
-
-            <div class="date-grid">
-              <div class="form-group">
-                <label class="form-label">Check-In Date</label>
-                <input type="date" id="booking-checkin" class="form-input" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Check-Out Date</label>
-                <input type="date" id="booking-checkout" class="form-input" required />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Guest Count</label>
-              <select id="booking-guest-count" class="form-input">
-                <option value="1">1 Adult (Solo Traveler)</option>
-                <option value="2" selected>2 Adults (Couple / Double)</option>
-                <option value="3">3 Guests (Suite with Lounge)</option>
-                <option value="4">4 Guests (Family Suite)</option>
-                <option value="6">6 Guests (Presidential Estate Gathering)</option>
-              </select>
-            </div>
+        <div class="sidebar-footer">
+          <div class="status-row">
+            <span class="dot ok"></span>
+            <span>Gateway: 8080</span>
           </div>
-
-          <!-- STEP 2: Guest Information & Pricing -->
-          <div id="booking-step-2" class="modal-body hidden">
-            <div class="form-group">
-              <label class="form-label">Lead Guest Full Name</label>
-              <input type="text" id="booking-guest-name" class="form-input" placeholder="e.g. Alice Vance" required />
-            </div>
-
-            <div class="date-grid">
-              <div class="form-group">
-                <label class="form-label">Email Address</label>
-                <input type="email" id="booking-guest-email" class="form-input" value="alice.vance@starlightstays.io"
-                  required />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Mobile Contact</label>
-                <input type="tel" id="booking-guest-phone" class="form-input" value="+1 (555) 019-2831" required />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">VIP Experience Add-on</label>
-              <select id="booking-vip-addon" class="form-input">
-                <option value="STANDARD">Standard Luxury Welcome (Complimentary)</option>
-                <option value="HELI">Private Heli-Pad Transfer ($350)</option>
-                <option value="ASTRONOMER">Starlight Telescope & Resident Astronomer ($200)</option>
-                <option value="CHEF">Private Michelin-Star Chef Dinner ($450)</option>
-              </select>
-            </div>
-
-            <!-- Dynamic Pricing Breakdown -->
-            <div class="pricing-breakdown">
-              <div class="price-row">
-                <span id="price-rate-calc">Nightly Rate x Nights</span>
-                <span id="price-subtotal">$0.00</span>
-              </div>
-              <div class="price-row">
-                <span>VIP Experience Add-on</span>
-                <span id="price-addon">$0.00</span>
-              </div>
-              <div class="price-row">
-                <span>Taxes & Celestial Resort Surcharge (12%)</span>
-                <span id="price-tax">$0.00</span>
-              </div>
-              <div class="price-row total-row">
-                <span>Estimated Total Bill</span>
-                <span id="price-grand-total">$0.00</span>
-              </div>
-            </div>
-
-            <!-- Chaos Test: Payment Failure & Compensating Saga Toggle -->
-            <div
-              style="background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 12px 14px; margin-top: 14px;">
-              <label
-                style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #fde68a; font-size: 0.85rem; font-weight: 600;">
-                <input type="checkbox" id="cb-simulate-decline"
-                  style="width: 16px; height: 16px; accent-color: #f59e0b;" />
-                <span>⚠️ Simulate Card Decline (Test Distributed Saga Rollback)</span>
-              </label>
-              <p
-                style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; margin-left: 26px; line-height: 1.3;">
-                When selected, Payment Service fails the transaction, triggers RabbitMQ
-                <code>payment-failed-events</code>, and Booking Service automatically rolls back this booking to
-                <code>CANCELLED_PAYMENT_FAILED</code>.
-              </p>
-            </div>
+          <div class="status-row">
+            <span class="dot" id="ws-status-dot"></span>
+            <span id="ws-status-text">WS: Disconnected</span>
           </div>
+          <button id="btn-open-login" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 4px;">Sign In</button>
+          <button id="btn-logout" class="btn btn-secondary btn-sm hidden" style="width: 100%; margin-top: 4px;">Sign Out</button>
+        </div>
+      </aside>
 
-          <!-- STEP 3: Review & Saga Trigger -->
-          <div id="booking-step-3" class="modal-body hidden">
-            <div class="pricing-breakdown"
-              style="margin-top: 0; background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.2);">
-              <div class="price-row">
-                <span style="color: var(--text-primary); font-weight: 700;" id="summary-property-title">Property</span>
-                <span id="summary-badge" class="badge-tag available">Available</span>
-              </div>
-              <div class="price-row">
-                <span>Reservation Dates:</span>
-                <strong id="summary-dates-display" style="color: #ffffff;">Dates</strong>
-              </div>
-              <div class="price-row">
-                <span>Guest Allocation:</span>
-                <strong id="summary-guests-display" style="color: #ffffff;">2 Guests</strong>
-              </div>
-              <div class="price-row">
-                <span>Primary Guest:</span>
-                <strong id="summary-name-display" style="color: #ffffff;">Alice Vance</strong>
-              </div>
-              <div class="price-row total-row">
-                <span>Total Authorization:</span>
-                <span id="summary-total-display">$0.00</span>
-              </div>
-            </div>
-
-            <!-- Saga Execution Flow Diagram -->
-            <div class="saga-flow-card">
-              <div class="saga-flow-title">
-                <span>⚡</span> Transactional Saga Execution
-              </div>
-              <div class="saga-pipeline-steps">
-                <div class="saga-step-pill">
-                  <span class="saga-step-icon">🏨</span>
-                  <span class="saga-step-name">1. Feign Check</span>
-                  <span style="font-size: 0.65rem; color: var(--text-muted);">Room Svc</span>
-                </div>
-                <div class="saga-step-pill">
-                  <span class="saga-step-icon">💾</span>
-                  <span class="saga-step-name">2. DB Persist</span>
-                  <span style="font-size: 0.65rem; color: var(--text-muted);">Booking Svc</span>
-                </div>
-                <div class="saga-step-pill">
-                  <span class="saga-step-icon">🐇</span>
-                  <span class="saga-step-name">3. AMQP Event</span>
-                  <span style="font-size: 0.65rem; color: var(--text-muted);">RabbitMQ</span>
-                </div>
-                <div class="saga-step-pill">
-                  <span class="saga-step-icon">💳</span>
-                  <span class="saga-step-name">4. STOMP Push</span>
-                  <span style="font-size: 0.65rem; color: var(--text-muted);">Payment Svc</span>
-                </div>
-              </div>
-            </div>
-
-            <div id="booking-conflict-alert" class="hidden"
-              style="padding: 12px 14px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 8px; color: #fda4af; font-size: 0.84rem; margin-top: 14px;">
-              ⚠️ <strong>409 Conflict:</strong> Room is unavailable for selected dates. Feign Client & Booking Service
-              prevented double-booking!
-            </div>
+      <!-- Main Workspace -->
+      <div class="main-wrap">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="btn-toggle-sidebar" class="btn btn-sm btn-secondary mobile-only" aria-label="Open menu">&#9776;</button>
+            <h1 id="page-title" class="topbar-title">Dashboard</h1>
           </div>
-
-          <!-- Modal Navigation Footer -->
-          <div class="modal-footer">
-            <button type="button" id="btn-modal-prev" class="btn btn-secondary hidden">
-              ← Back
+          <div class="topbar-actions">
+            <button id="btn-open-notifications" class="btn btn-sm btn-secondary" title="VIP Vouchers & Notifications">
+              Notifications <span id="notification-badge" class="badge badge-info hidden">0</span>
             </button>
-            <button type="button" id="btn-cancel-booking" class="btn btn-ghost">
-              Cancel
-            </button>
-            <button type="button" id="btn-modal-next" class="btn btn-primary">
-              Continue to Guest Details →
-            </button>
-            <button type="submit" id="btn-submit-booking" class="btn btn-primary hidden">
-              ✨ Confirm Reservation & Dispatch Saga
-            </button>
+            <button id="btn-open-chat" class="btn btn-sm btn-secondary" title="Concierge Live Chat">Concierge Chat</button>
+            <button id="btn-new-booking" class="btn btn-sm btn-primary">+ New Booking</button>
           </div>
-        </form>
+        </header>
+
+        <main id="view-container" class="main-content" aria-live="polite">
+          <div class="state-box">Loading Starlight Stays HMS...</div>
+        </main>
       </div>
     </div>
 
-    <!-- Login Modal -->
-    <div id="login-modal" class="modal-backdrop hidden">
-      <div class="modal-content">
+    <!-- Authentication Modal (Login + Guest Registration) -->
+    <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-card">
         <div class="modal-header">
-          <h3>Starlight Stays Authentication</h3>
-          <button id="btn-close-login-modal" class="modal-close">&times;</button>
+          <h3 id="auth-modal-title">Sign In to Starlight Stays</h3>
+          <button id="btn-close-auth" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
-        <form id="login-form">
-          <div class="modal-body">
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 16px;">
-              Authenticate through the API Gateway (<code>POST /api/users/login</code>) to receive a signed JWT Bearer
-              token.
-            </p>
+        <div class="modal-body">
+          <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+            <button type="button" id="tab-login-btn" class="btn btn-sm btn-primary" style="flex: 1;">Sign In</button>
+            <button type="button" id="tab-register-btn" class="btn btn-sm btn-secondary" style="flex: 1;">Register Guest</button>
+          </div>
 
+          <div id="auth-error" class="alert-error hidden"></div>
+
+          <form id="login-form">
             <div class="form-group">
-              <label class="form-label">Quick Role Switcher (Dev Testing)</label>
-              <select id="login-role-preset" class="form-input" style="font-size: 0.85rem;">
-                <option value="">-- Select Role Preset --</option>
+              <label class="form-label" for="login-role-preset">Role Preset (Development Testing)</label>
+              <select id="login-role-preset" class="form-input">
+                <option value="">-- Select Role --</option>
                 <option value="admin|password">SUPER_ADMIN (admin)</option>
                 <option value="manager|Manager@123">HOTEL_MANAGER (manager)</option>
                 <option value="receptionist|Reception@123">RECEPTIONIST (receptionist)</option>
@@ -568,459 +93,121 @@
                 <option value="maintenance|Fix@123">MAINTENANCE_STAFF (maintenance)</option>
               </select>
             </div>
-
             <div class="form-group">
-              <label class="form-label">Username or Email</label>
-              <input type="text" id="login-username" class="form-input" value="admin" required />
+              <label class="form-label" for="login-username">Username or Email</label>
+              <input id="login-username" class="form-input" value="admin" required />
             </div>
-
             <div class="form-group">
-              <label class="form-label">Password</label>
-              <input type="password" id="login-password" class="form-input" value="password" required />
+              <label class="form-label" for="login-password">Password</label>
+              <input id="login-password" type="password" class="form-input" value="password" required />
             </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+          </form>
 
-            <div id="login-error-alert" class="hidden"
-              style="padding: 10px 14px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 8px; color: #fda4af; font-size: 0.84rem;">
-              Invalid credentials. Default demo credentials are admin / password.
-            </div>
-          </div>
-          <div class="modal-footer" style="flex-direction: column; gap: 12px;">
-            <button type="submit" id="btn-submit-login" class="btn btn-primary" style="width: 100%;">
-              Authenticate & Extract JWT
-            </button>
-
-            <div style="display: flex; align-items: center; width: 100%; gap: 10px; margin: 4px 0;">
-              <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
-              <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Or One-Click Social
-                SSO</span>
-              <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
-            </div>
-
-            <div style="display: flex; gap: 8px; width: 100%;">
-              <button type="button" id="btn-sso-google" class="btn btn-secondary btn-sm"
-                style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                <span>🌐</span> Google SSO
-              </button>
-              <button type="button" id="btn-sso-github" class="btn btn-secondary btn-sm"
-                style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                <span>🐙</span> GitHub SSO
-              </button>
-            </div>
-
-            <!-- Two-Factor Authentication (2FA) Elevation Section -->
-            <div
-              style="width: 100%; margin-top: 8px; border-top: 1px dashed rgba(245, 158, 11, 0.3); padding-top: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-size: 0.75rem; color: var(--accent-gold); font-weight: 700;">🛡️ Two-Factor Auth
-                  (2FA)</span>
-                <span style="font-size: 0.7rem; color: var(--text-muted);">Demo Code: 777888</span>
+          <form id="register-form" class="hidden">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="reg-username">Username</label>
+                <input id="reg-username" class="form-input" required minlength="3" />
               </div>
-              <div style="display: flex; gap: 8px;">
-                <input type="text" id="twofa-code-input" class="form-input" placeholder="6-digit OTP (777888)"
-                  maxlength="6" style="flex: 1; font-size: 0.85rem; padding: 6px 10px;" />
-                <button type="button" id="btn-verify-2fa" class="btn btn-sm btn-secondary" style="white-space: nowrap;">
-                  Verify 2FA
-                </button>
+              <div class="form-group">
+                <label class="form-label" for="reg-fullname">Full Name</label>
+                <input id="reg-fullname" class="form-input" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reg-email">Email</label>
+                <input id="reg-email" type="email" class="form-input" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="reg-phone">Phone</label>
+                <input id="reg-phone" class="form-input" />
               </div>
             </div>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- My Bookings Drawer / Modal -->
-    <div id="my-bookings-modal" class="modal-backdrop hidden">
-      <div class="modal-content" style="max-width: 680px;">
-        <div class="modal-header">
-          <div>
-            <h3 style="display: flex; align-items: center; gap: 8px;">
-              <span>🛎️</span> My Starlight Stays Reservations
-            </h3>
-            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;">
-              Manage and review your confirmed suites or cancel bookings.
-            </p>
-          </div>
-          <button id="btn-close-my-bookings-modal" class="modal-close">&times;</button>
-        </div>
-        <div class="modal-body" style="max-height: 480px; overflow-y: auto;">
-          <div id="my-bookings-loading" style="text-align: center; padding: 24px; color: var(--text-muted);">
-            Loading reservations from Booking Service...
-          </div>
-          <div id="my-bookings-empty" class="hidden" style="text-align: center; padding: 32px 16px;">
-            <div style="font-size: 2rem; margin-bottom: 8px;">🌌</div>
-            <h4 style="color: var(--text-primary); margin-bottom: 4px;">No Active Reservations</h4>
-            <p style="color: var(--text-muted); font-size: 0.85rem;">You have not booked any luxury suites yet.</p>
-          </div>
-          <div id="my-bookings-list" class="hidden" style="display: flex; flex-direction: column; gap: 12px;"></div>
-        </div>
-        <div class="modal-footer" style="justify-content: space-between;">
-          <button type="button" id="btn-refresh-my-bookings" class="btn btn-secondary btn-sm">
-            🔄 Refresh List
-          </button>
-          <button type="button" id="btn-close-my-bookings-footer" class="btn btn-ghost">
-            Close
-          </button>
+            <div class="form-group">
+              <label class="form-label" for="reg-password">Password (min 6 characters)</label>
+              <input id="reg-password" type="password" class="form-input" required minlength="6" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Create Guest Account</button>
+          </form>
         </div>
       </div>
     </div>
 
-    <!-- Notifications & VIP Digital Vouchers Modal -->
-    <div id="notifications-modal" class="modal-backdrop hidden">
-      <div class="modal-content" style="max-width: 680px;">
+    <!-- Create Booking Modal -->
+    <div id="booking-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
+      <div class="modal-card">
         <div class="modal-header">
-          <div>
-            <h3 style="display: flex; align-items: center; gap: 8px;">
-              <span>✉️</span> Starlight VIP Concierge Vouchers
-            </h3>
-            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;">
-              Digital vouchers and event alerts generated via RabbitMQ fanout to Notification Service.
-            </p>
-          </div>
-          <button id="btn-close-notifications-modal" class="modal-close">&times;</button>
+          <h3 id="booking-modal-title">New Room Reservation</h3>
+          <button id="btn-close-booking" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
-        <div class="modal-body" style="max-height: 480px; overflow-y: auto;">
-          <div id="notifications-loading" style="text-align: center; padding: 24px; color: var(--text-muted);">
-            Loading vouchers and messages...
-          </div>
-          <div id="notifications-empty" class="hidden" style="text-align: center; padding: 32px 16px;">
-            <div style="font-size: 2rem; margin-bottom: 8px;">📬</div>
-            <h4 style="color: var(--text-primary); margin-bottom: 4px;">No Vouchers Yet</h4>
-            <p style="color: var(--text-muted); font-size: 0.85rem;">Reserve a suite to automatically generate a luxury
-              check-in voucher.</p>
-          </div>
-          <div id="notifications-list" class="hidden" style="display: flex; flex-direction: column; gap: 14px;"></div>
-        </div>
-        <div class="modal-footer" style="justify-content: space-between;">
-          <button type="button" id="btn-refresh-notifications" class="btn btn-secondary btn-sm">
-            🔄 Refresh Inbox
-          </button>
-          <button type="button" id="btn-close-notifications-footer" class="btn btn-ghost">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Guest Review & Ratings Modal -->
-    <div id="review-modal" class="modal-backdrop hidden">
-      <div class="modal-content" style="max-width: 540px;">
-        <div class="modal-header">
-          <div>
-            <h3 style="display: flex; align-items: center; gap: 8px;">
-              <span>⭐</span> Guest Experience & Review
-            </h3>
-            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;" id="review-modal-subtitle">
-              Share your feedback for your stay.
-            </p>
-          </div>
-          <button id="btn-close-review-modal" class="modal-close">&times;</button>
-        </div>
-        <form id="review-form">
-          <input type="hidden" id="review-room-id" value="1" />
+        <form id="booking-form">
           <div class="modal-body">
+            <div id="booking-error" class="alert-error hidden"></div>
             <div class="form-group">
-              <label class="form-label">Your Experience Rating</label>
-              <div class="star-rating-select" id="star-picker">
-                <span data-star="1" class="selected">★</span>
-                <span data-star="2" class="selected">★</span>
-                <span data-star="3" class="selected">★</span>
-                <span data-star="4" class="selected">★</span>
-                <span data-star="5" class="selected">★</span>
+              <label class="form-label" for="bk-room-select">Suite / Room</label>
+              <select id="bk-room-select" class="form-input" required></select>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="bk-checkin">Check-In Date</label>
+                <input id="bk-checkin" type="date" class="form-input" required />
               </div>
-              <input type="hidden" id="review-rating-val" value="5" />
+              <div class="form-group">
+                <label class="form-label" for="bk-checkout">Check-Out Date</label>
+                <input id="bk-checkout" type="date" class="form-input" required />
+              </div>
             </div>
-
-            <div class="form-group">
-              <label class="form-label">Guest Name</label>
-              <input type="text" id="review-guest-name" class="form-input" value="admin" required />
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="bk-guest-name">Guest Name</label>
+                <input id="bk-guest-name" class="form-input" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="bk-guests">Guests</label>
+                <input id="bk-guests" type="number" min="1" max="8" value="2" class="form-input" required />
+              </div>
             </div>
-
-            <div class="form-group">
-              <label class="form-label">Review & Remarks</label>
-              <textarea id="review-comment" class="form-input" rows="3"
-                placeholder="Describe the ambiance, service, amenities, or skyline views..." required></textarea>
-            </div>
-
-            <!-- Existing Room Reviews Accordion -->
-            <div style="margin-top: 14px;">
-              <h5
-                style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">
-                Verified Guest Testimonials</h5>
-              <div id="existing-reviews-list"
-                style="display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto;"></div>
+            <div id="bk-price-summary" class="card" style="background: var(--surface-alt); font-size: 0.85rem;">
+              Select dates to calculate total with 12% tax.
             </div>
           </div>
-          <div class="modal-footer" style="justify-content: space-between;">
-            <button type="button" id="btn-cancel-review" class="btn btn-ghost">Cancel</button>
-            <button type="submit" id="btn-submit-review" class="btn btn-primary">Submit Verified Review</button>
+          <div class="modal-footer">
+            <button type="button" id="btn-cancel-booking-modal" class="btn btn-secondary">Cancel</button>
+            <button type="submit" id="btn-submit-booking" class="btn btn-primary">Confirm Reservation</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Admin Revenue & Occupancy Analytics Modal -->
-    <div id="analytics-modal" class="modal-backdrop hidden">
-      <div class="modal-content" style="max-width: 820px;">
+    <!-- Notifications / Vouchers Modal -->
+    <div id="notifications-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
+      <div class="modal-card">
         <div class="modal-header">
-          <div>
-            <h3 style="display: flex; align-items: center; gap: 8px;">
-              <span>📊</span> Real-Time Revenue & Occupancy Intelligence
-            </h3>
-            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;">
-              Live telemetry aggregated from Room Service, Booking Service, and Payment Service.
-            </p>
-          </div>
-          <button id="btn-close-analytics-modal" class="modal-close">&times;</button>
+          <h3 id="notif-modal-title">Notifications & VIP Vouchers</h3>
+          <button id="btn-close-notifications" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
-        <div class="modal-body" style="max-height: 520px; overflow-y: auto;">
-          <!-- KPI Cards Grid -->
-          <div class="analytics-grid">
-            <div class="kpi-card kpi-revenue">
-              <span class="kpi-title">Gross Revenue</span>
-              <div class="kpi-value" id="kpi-gross-revenue">$0</div>
-              <span class="kpi-sub" id="kpi-paid-bookings">0 settled transactions</span>
-            </div>
-
-            <div class="kpi-card kpi-occupancy">
-              <span class="kpi-title">Occupancy Rate</span>
-              <div class="kpi-value" id="kpi-occupancy-pct">0%</div>
-              <div class="progress-bar-wrap">
-                <div id="kpi-occupancy-bar" class="progress-bar-fill" style="width: 0%; background: #fbbf24;"></div>
-              </div>
-              <span class="kpi-sub" id="kpi-occupancy-details">0 of 6 suites active</span>
-            </div>
-
-            <div class="kpi-card">
-              <span class="kpi-title">Total Bookings</span>
-              <div class="kpi-value" id="kpi-total-bookings">0</div>
-              <span class="kpi-sub" id="kpi-booking-status-breakdown">Confirmed / Pending</span>
-            </div>
-
-            <div class="kpi-card kpi-alerts">
-              <span class="kpi-title">Cancellation Rate</span>
-              <div class="kpi-value" id="kpi-cancellation-rate">0%</div>
-              <span class="kpi-sub" id="kpi-cancelled-count">0 cancelled / declined</span>
-            </div>
-          </div>
-
-          <!-- Suite Breakdown Table -->
-          <div>
-            <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-primary);">Suite Performance &
-              Occupancy Roster</h4>
-            <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); overflow: hidden;">
-              <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
-                <thead
-                  style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-bottom: 1px solid var(--border-subtle);">
-                  <tr>
-                    <th style="padding: 10px 14px;">Suite</th>
-                    <th style="padding: 10px 14px;">Rate / Night</th>
-                    <th style="padding: 10px 14px;">Total Bookings</th>
-                    <th style="padding: 10px 14px;">Est. Revenue</th>
-                    <th style="padding: 10px 14px;">Status</th>
-                  </tr>
-                </thead>
-                <tbody id="analytics-rooms-table-body">
-                  <!-- Injected via JS -->
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer" style="justify-content: space-between;">
-          <button type="button" id="btn-refresh-analytics" class="btn btn-secondary btn-sm">
-            🔄 Refresh Telemetry
-          </button>
-          <button type="button" id="btn-close-analytics-footer" class="btn btn-ghost">
-            Close
-          </button>
+        <div id="notifications-body" class="modal-body">
+          <div class="state-box">Loading notifications...</div>
         </div>
       </div>
     </div>
 
-    <!-- Intelligent AI Concierge Modal -->
-    <div id="concierge-modal" class="modal-backdrop hidden">
-      <div class="modal-content" style="max-width: 720px;">
+    <!-- Concierge Live Chat Modal -->
+    <div id="chat-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+      <div class="modal-card">
         <div class="modal-header">
-          <div>
-            <h3 style="display: flex; align-items: center; gap: 8px;">
-              <span>✨</span> Starlight AI Luxury Concierge
-            </h3>
-            <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;">
-              Neural suite recommendation engine & personalized 3-day bespoke itinerary curator.
-            </p>
-          </div>
-          <button id="btn-close-concierge-modal" class="modal-close">&times;</button>
+          <h3 id="chat-modal-title">Concierge Live Chat (Lord Alistair)</h3>
+          <button id="btn-close-chat" class="btn btn-sm btn-secondary" aria-label="Close">&times;</button>
         </div>
-        <form id="concierge-form">
-          <div class="modal-body" style="max-height: 520px; overflow-y: auto;">
-            <!-- Travel Style Selection -->
-            <div class="form-group">
-              <label class="form-label">Desired Travel & Luxury Experience Style</label>
-              <select id="concierge-style" class="form-input">
-                <option value="CELESTIAL">✨ Celestial Stargazing & Penthouse Glamour</option>
-                <option value="OCEANIC">🌊 Azure Lagoon & Overwater Escape</option>
-                <option value="ALPINE">🏔️ Aurora & Nordic Mountain Wellness</option>
-                <option value="ESTATE">👑 Grand Presidential VIP Estate (High Privacy)</option>
-                <option value="ARCHITECTURAL">🌿 Architectural Bioluminescent Sanctuary</option>
-                <option value="EXECUTIVE">💼 Skyline Executive & Smart Automation</option>
-              </select>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-              <div class="form-group">
-                <label class="form-label">Party Size (Guests)</label>
-                <select id="concierge-guests" class="form-input">
-                  <option value="1">1 Guest (Solo Executive)</option>
-                  <option value="2" selected>2 Guests (Couple / Romance)</option>
-                  <option value="4">4 Guests (Family / Friends)</option>
-                  <option value="6">6+ Guests (VIP Delegation)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Budget Tier</label>
-                <select id="concierge-budget" class="form-input">
-                  <option value="MODERATE">Moderate Luxury ($300 - $500/night)</option>
-                  <option value="PREMIUM" selected>Premium Luxury ($600 - $900/night)</option>
-                  <option value="ULTRA_LUXURY">Ultra-VIP Luxury ($1,000+/night)</option>
-                </select>
-              </div>
-            </div>
-
-            <button type="submit" id="btn-generate-recommendation" class="btn btn-primary"
-              style="width: 100%; margin-top: 6px;">
-              ✨ Generate Bespoke Recommendation
-            </button>
-
-            <!-- Result Card Area -->
-            <div id="concierge-loading" class="hidden"
-              style="text-align: center; padding: 24px; color: var(--text-muted);">
-              Consulting Starlight Concierge Neural Engine...
-            </div>
-
-            <div id="concierge-result" class="hidden" style="margin-top: 18px;">
-              <div class="kpi-card"
-                style="border: 1px solid rgba(245, 158, 11, 0.4); background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.98));">
-                <div
-                  style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                  <div>
-                    <span
-                      style="font-size: 0.72rem; text-transform: uppercase; color: #fbbf24; font-weight: 700; letter-spacing: 0.05em;"
-                      id="concierge-res-match-tag">99% CONCIERGE MATCH</span>
-                    <h3 style="color: var(--text-primary); margin: 4px 0 0 0; font-size: 1.2rem;"
-                      id="concierge-res-title">The Celestial Penthouse Suite</h3>
-                    <span style="color: var(--text-muted); font-size: 0.8rem;" id="concierge-res-type">Signature
-                      Penthouse • $750.00 / night</span>
-                  </div>
-                  <button type="button" id="btn-concierge-reserve" class="btn btn-primary btn-sm">
-                    🛎️ Reserve Recommended Suite
-                  </button>
-                </div>
-
-                <p style="color: var(--text-secondary); font-size: 0.84rem; margin: 8px 0; line-height: 1.4;"
-                  id="concierge-res-rationale"></p>
-
-                <div style="margin: 10px 0;">
-                  <span
-                    style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary); text-transform: uppercase;">Curated
-                    3-Day Itinerary:</span>
-                  <ul id="concierge-res-itinerary"
-                    style="margin: 6px 0 0 16px; padding: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
-                  </ul>
-                </div>
-
-                <div
-                  style="border-top: 1px dashed var(--border-subtle); padding-top: 8px; margin-top: 8px; font-size: 0.75rem; font-style: italic; color: var(--accent-gold);"
-                  id="concierge-res-signoff"></div>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer" style="justify-content: flex-end;">
-            <button type="button" id="btn-close-concierge-footer" class="btn btn-ghost">
-              Close
-            </button>
-          </div>
+        <div id="chat-messages" class="modal-body" style="max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;"></div>
+        <form id="chat-form" class="modal-footer" style="justify-content: stretch;">
+          <input id="chat-input" class="form-input" placeholder="Ask about dining, spa, wine, or transfers..." required style="flex: 1;" />
+          <button type="submit" class="btn btn-primary">Send</button>
         </form>
       </div>
     </div>
 
-    <!-- Real-Time VIP Concierge Live Chat Modal (chat-service:8088) -->
-    <div id="chat-modal" class="modal-backdrop hidden">
-      <div class="modal-content"
-        style="max-width: 480px; display: flex; flex-direction: column; height: 600px; padding: 0;">
-        <!-- Chat Header -->
-        <div class="modal-header"
-          style="padding: 16px 20px; background: rgba(30, 41, 59, 0.95); border-bottom: 1px solid var(--border-subtle);">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="position: relative;">
-              <div
-                style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #d4af37, #f59e0b); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);">
-                🎩
-              </div>
-              <div
-                style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #10b981; border: 2px solid #0f172a;">
-              </div>
-            </div>
-            <div>
-              <h4 style="margin: 0; font-size: 1rem; color: var(--text-primary);">Lord Alistair</h4>
-              <span
-                style="font-size: 0.72rem; color: var(--accent-gold); display: flex; align-items: center; gap: 4px;">
-                <span>✦</span> VIP Head Butler • Live on STOMP 8088
-              </span>
-            </div>
-          </div>
-          <button id="btn-close-chat-modal" class="modal-close">&times;</button>
-        </div>
-
-        <!-- Chat Messages Stream -->
-        <div id="chat-messages-container"
-          style="flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; background: rgba(15, 23, 42, 0.7);">
-          <div style="text-align: center; margin-bottom: 8px;">
-            <span
-              style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 12px;">
-              Direct encrypted line to Starlight Presidential Butler Desk
-            </span>
-          </div>
-        </div>
-
-        <!-- Quick Prompt Chips -->
-        <div
-          style="padding: 8px 16px; background: rgba(15, 23, 42, 0.9); border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 6px; overflow-x: auto;">
-          <button type="button" class="chat-chip"
-            data-msg="Good evening, can you prepare vintage Dom Pérignon for my terrace?">🍾 Champagne</button>
-          <button type="button" class="chat-chip"
-            data-msg="I would like to reserve Chef Antoine for private suite dining.">👨‍🍳 Chef</button>
-          <button type="button" class="chat-chip" data-msg="Please arrange my VIP helipad transfer coordinates.">🚁
-            Helipad</button>
-          <button type="button" class="chat-chip"
-            data-msg="Could you reserve an en-suite Himalayan hot stone massage?">✨ Spa</button>
-          <button type="button" class="chat-chip"
-            data-msg="What are the details for the Starlink high-speed residence network?">📶 WiFi</button>
-        </div>
-
-        <!-- Chat Input Bar -->
-        <div
-          style="padding: 12px 16px; background: rgba(30, 41, 59, 0.95); border-top: 1px solid var(--border-subtle); display: flex; gap: 10px;">
-          <input type="text" id="chat-input-text" class="form-input" placeholder="Type a request to your butler..."
-            style="flex: 1; font-size: 0.88rem;" />
-          <button type="button" id="btn-send-chat" class="btn btn-primary btn-sm" style="padding: 8px 16px;">
-            Send
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Floating VIP Concierge Live Chat Trigger Button -->
-    <button id="btn-floating-chat" class="floating-chat-trigger" title="Speak to VIP Concierge Butler">
-      <div class="chat-pulse-ring"></div>
-      <span style="font-size: 1.3rem;">🎩</span>
-      <span class="floating-chat-label">VIP Butler</span>
-    </button>
-
-    <!-- Toast Shelf Container -->
-    <div id="toast-shelf"></div>
-  </div>
-
-  <script type="module" src="./src/main.js"></script>
-</body>
-
+    <div id="toast-container" aria-live="polite"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

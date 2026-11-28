@@ -28,6 +28,7 @@ public class RoomClient {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-User-Role", "RECEPTIONIST");
             HttpEntity<Map<String, Object>> req = new HttpEntity<>(
                     Map.of("roomStatus", roomStatus, "available", available), headers);
             restTemplate.put("http://ROOM-SERVICE/api/rooms/" + roomId + "/status", req);

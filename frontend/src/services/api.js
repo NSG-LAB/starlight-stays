@@ -291,13 +291,6 @@ export async function testCircuitBreakerFallback() {
   return response.text();
 }
 
-export async function testInternalCircuitBreaker() {
-  const response = await apiRequest('/api/bookings/test-cb', {
-    method: 'GET',
-  });
-  return response.text();
-}
-
 // 6. Notifications & Vouchers (Phase 1)
 export async function fetchNotifications(guestName = 'admin') {
   const response = await apiRequest(`/api/notifications/user/${encodeURIComponent(guestName)}`);
