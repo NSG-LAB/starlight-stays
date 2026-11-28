@@ -13,6 +13,9 @@ import {
   checkOutBooking,
   cancelBooking,
   updateRoomDetails,
+  createRoom,
+  deleteRoom,
+  searchRoomAvailability,
   fetchHousekeepingTasks,
   assignHousekeepingTask,
   updateHousekeepingStatus,
@@ -152,19 +155,48 @@ export async function renderRoleView(viewId, container, { openBookingModal, toas
       `;
       bindBookingActions(container, viewId, { openBookingModal, toast });
     } else if (viewId === 'rooms') {
-      const rooms = await fetchRooms();
+      let rooms = await fetchRooms();
       const canEdit = role === 'SUPER_ADMIN' || role === 'ADMIN' || role === 'HOTEL_MANAGER';
       const canBook = role === 'GUEST' || role === 'RECEPTIONIST' || role === 'HOTEL_MANAGER' || role === 'SUPER_ADMIN' || role === 'ADMIN';
       container.innerHTML = `
-        <div class="card" style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-          <input id="room-search" class="form-input" placeholder="Search suite or type..." style="max-width:260px;" />
-          <select id="room-avail-filter" class="form-input" style="max-width:170px;">
+        ${canEdit ? `
+          <div class="card" style="margin-bottom:16px;">
+            <h3 style="margin:0 0 10px; font-size:0.95rem;">Add New Suite / Room</h3>
+            <form id="add-room-form" class="form-grid">
+              <input id="nr-name" class="form-input" placeholder="Suite Name" required />
+              <input id="nr-num" class="form-input" placeholder="Room # (e.g. 501)" required />
+              <select id="nr-type" class="form-input"><option>Penthouse</option><option>Villa</option><option>Chalet</option><option>Studio</option><option>Bungalow</option></select>
+              <input id="nr-rate" type="number" min="50" class="form-input" placeholder="Nightly Rate ($)" required />
+              <button type="submit" class="btn btn-primary">+ Add Room</button>
+            </form>
+          </div>
+        ` : ''}
+        <div class="card" style="margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+          <div><label class="form-label">Search</label><input id="room-search" class="form-input" placeholder="Suite or type..." style="width:200px;" /></div>
+          <div><label class="form-label">Check-In</label><input id="avail-cin" type="date" class="form-input" style="width:155px;" /></div>
+          <div><label class="form-label">Check-Out</label><input id="avail-cout" type="date" class="form-input" style="width:155px;" /></div>
+          <button id="btn-check-avail" class="btn btn-primary btn-sm">Check Availability</button>
+          <select id="room-avail-filter" class="form-input" style="width:150px;">
             <option value="all">All Suites</option>
             <option value="avail">Available Only</option>
           </select>
         </div>
         <div id="rooms-grid" class="card-grid"></div>
       `;
+      if (canEdit) {
+        document.getElementById('add-room-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          await createRoom({
+            propertyName: document.getElementById('nr-name').value.trim(),
+            roomNumber: document.getElementById('nr-num').value.trim(),
+            roomType: document.getElementById('nr-type').value,
+            nightlyRate: Number(document.getElementById('nr-rate').value),
+            available: true,
+          });
+          toast('Room created', 'success');
+          renderRoleView(viewId, container, { openBookingModal, toast });
+        });
+      }
       const renderGrid = () => {
         const q = (document.getElementById('room-search').value || '').toLowerCase();
         const f = document.getElementById('room-avail-filter').value;
@@ -174,7 +206,7 @@ export async function renderRoleView(viewId, container, { openBookingModal, toas
         );
         const grid = document.getElementById('rooms-grid');
         if (!filtered.length) {
-          grid.innerHTML = `<div class="state-box" style="grid-column:1/-1;">No suites match your filter.</div>`;
+          grid.innerHTML = `<div class="state-box" style="grid-column:1/-1;">No suites match your criteria.</div>`;
           return;
         }
         grid.innerHTML = filtered.map(r => `
@@ -183,7 +215,7 @@ export async function renderRoleView(viewId, container, { openBookingModal, toas
             <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
               <div>
                 <div style="font-weight:600;">${r.propertyName}</div>
-                <div style="font-size:0.78rem; color:var(--text-muted);">Room #${r.roomNumber || r.id} &bull; ${r.roomType}</div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">Room #${r.roomNumber || r.id} &bull; ${r.roomType} &bull; Floor ${r.floorNumber || 1}</div>
               </div>
               <span class="badge ${badgeClass(r.roomStatus || (r.available ? 'AVAILABLE' : 'OCCUPIED'))}">${r.roomStatus || (r.available ? 'AVAILABLE' : 'OCCUPIED')}</span>
             </div>
@@ -191,8 +223,9 @@ export async function renderRoleView(viewId, container, { openBookingModal, toas
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${canBook && r.available ? `<button class="btn btn-primary btn-sm book-suite-btn" data-id="${r.id}">Reserve</button>` : ''}
               ${canEdit ? `
-                <input type="number" class="form-input rate-input" data-id="${r.id}" value="${r.nightlyRate}" style="width:90px; padding:4px 8px;" />
-                <button class="btn btn-secondary btn-sm save-rate-btn" data-id="${r.id}">Update Rate</button>
+                <input type="number" class="form-input rate-input" data-id="${r.id}" value="${r.nightlyRate}" style="width:85px; padding:4px 8px;" />
+                <button class="btn btn-secondary btn-sm save-rate-btn" data-id="${r.id}">Save</button>
+                <button class="btn btn-danger btn-sm del-room-btn" data-id="${r.id}">Delete</button>
               ` : ''}
             </div>
           </div>
@@ -204,7 +237,19 @@ export async function renderRoleView(viewId, container, { openBookingModal, toas
           toast('Room rate updated', 'success');
           renderRoleView(viewId, container, { openBookingModal, toast });
         }));
+        grid.querySelectorAll('.del-room-btn').forEach(b => b.addEventListener('click', async () => {
+          await deleteRoom(b.dataset.id);
+          toast('Room deactivated', 'success');
+          renderRoleView(viewId, container, { openBookingModal, toast });
+        }));
       };
+      document.getElementById('btn-check-avail').addEventListener('click', async () => {
+        const cin = document.getElementById('avail-cin').value;
+        const cout = document.getElementById('avail-cout').value;
+        rooms = await searchRoomAvailability(cin, cout);
+        toast(`Found ${rooms.length} available suite(s)`, 'success');
+        renderGrid();
+      });
       document.getElementById('room-search').addEventListener('input', renderGrid);
       document.getElementById('room-avail-filter').addEventListener('change', renderGrid);
       renderGrid();

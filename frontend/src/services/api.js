@@ -597,6 +597,27 @@ export async function updateRoomDetails(roomId, payload) {
   return res.json();
 }
 
+export async function createRoom(payload) {
+  const res = await apiRequest('/api/rooms', { method: 'POST', body: payload });
+  if (!res.ok) throw new Error('Failed to create room');
+  return res.json();
+}
+
+export async function deleteRoom(roomId) {
+  const res = await apiRequest(`/api/rooms/${roomId}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to deactivate room');
+  return res.json();
+}
+
+export async function searchRoomAvailability(checkIn, checkOut) {
+  const q = new URLSearchParams();
+  if (checkIn) q.set('checkIn', checkIn);
+  if (checkOut) q.set('checkOut', checkOut);
+  const res = await apiRequest(`/api/rooms/availability?${q.toString()}`);
+  if (!res.ok) throw new Error('Failed to check room availability');
+  return res.json();
+}
+
 export async function fetchHousekeepingTasks() {
   const res = await apiRequest('/api/housekeeping/tasks');
   if (!res.ok) throw new Error('Failed to fetch housekeeping tasks');

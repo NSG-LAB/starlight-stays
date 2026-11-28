@@ -171,6 +171,24 @@ services:
       - "8082:8082"
     environment:
       - SERVER_PORT=8082
+      - EUREKA_INSTANCE_INSTANCE_ID=room-service-1:8082
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+    restart: always
+
+  room-service-2:
+    build: ./room-service
+    container_name: room-service-2
+    ports:
+      - "8092:8082"
+    environment:
+      - SERVER_PORT=8082
+      - EUREKA_INSTANCE_INSTANCE_ID=room-service-2:8082
     depends_on:
       postgres:
         condition: service_healthy

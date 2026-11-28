@@ -14,12 +14,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -74,8 +76,8 @@ public class BookingController {
     }
 
     @PostMapping({"", "/create"})
-    @Transactional
-    public ResponseEntity<?> createBooking(
+    @Transactional(isolation = Isolation.SERIALIZABLE)
+    public synchronized ResponseEntity<?> createBooking(
             @RequestHeader(value = "X-User-Id", required = false) Long userId,
             @RequestHeader(value = "X-Username", required = false) String username,
             @RequestHeader(value = "X-User-Role", required = false) String role,
@@ -157,6 +159,38 @@ public class BookingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(savedBooking);
     }
 
+    @GetMapping("/unavailable-rooms")
+    public List<Long> getUnavailableRoomIds(
+            @RequestParam String checkIn,
+            @RequestParam String checkOut) {
+        LocalDate inDate = LocalDate.parse(checkIn);
+        LocalDate outDate = LocalDate.parse(checkOut);
+        if (!outDate.isAfter(inDate)) {
+            return List.of();
+        }
+        return bookingRepository.findOverlappingRoomIds(inDate, outDate);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public ResponseEntity<?> updateBookingDetails(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Role", required = false) String role,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestHeader(value = "X-Username", required = false) String username,
+            @RequestBody Map<String, Object> updates) {
+        Booking booking = bookingRepository.findById(id).orElse(null);
+        if (booking == null) return ResponseEntity.notFound().build();
+        if ("GUEST".equalsIgnoreCase(role)) {
+            boolean owns = (userId != null && userId.equals(booking.getGuestId())) ||
+                    (username != null && booking.getGuestName() != null && booking.getGuestName().toLowerCase().contains(username.toLowerCase()));
+            if (!owns) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Access denied"));
+        }
+        if (updates.containsKey("specialRequests")) booking.setSpecialRequests(String.valueOf(updates.get("specialRequests")));
+        if (updates.containsKey("guestCount")) booking.setGuestCount(Integer.valueOf(String.valueOf(updates.get("guestCount"))));
+        return ResponseEntity.ok(bookingRepository.save(booking));
+    }
+
     @GetMapping("/user/{guestName}")
     public ResponseEntity<?> getBookingsByGuest(
             @PathVariable String guestName,
@@ -164,8 +198,9 @@ public class BookingController {
             @RequestHeader(value = "X-Username", required = false) String username,
             @RequestHeader(value = "X-User-Id", required = false) Long userId) {
         if ("GUEST".equalsIgnoreCase(role)) {
-            if ("all".equalsIgnoreCase(guestName) ||
-                    (username != null && !guestName.equalsIgnoreCase(username))) {
+            boolean isOwnId = guestName.matches("\\d+") && userId != null && Long.parseLong(guestName) == userId;
+            if (!isOwnId && ("all".equalsIgnoreCase(guestName) ||
+                    (username != null && !guestName.equalsIgnoreCase(username)))) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Guests can only view their own bookings"));
             }
             if (userId != null) {
@@ -175,6 +210,9 @@ public class BookingController {
             return ResponseEntity.ok(bookingRepository.findByGuestNameContainingIgnoreCase(username != null ? username : guestName));
         }
 
+        if (guestName.matches("\\d+")) {
+            return ResponseEntity.ok(bookingRepository.findByGuestIdOrderByIdDesc(Long.parseLong(guestName)));
+        }
         if ("all".equalsIgnoreCase(guestName) || "admin".equalsIgnoreCase(guestName)) {
             return ResponseEntity.ok(bookingRepository.findByDeletedAtIsNullOrderByIdDesc());
         }

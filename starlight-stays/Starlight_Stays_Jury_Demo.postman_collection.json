@@ -1,0 +1,202 @@
+{
+  "info": {
+    "name": "Starlight Stays & Resorts — Jury Demonstration",
+    "_postman_id": "starlight-stays-jury-2026",
+    "description": "Complete Postman collection for User Service, Authentication, Room Service, Booking Service, API Gateway, Security Tests, and Load Balancing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "gatewayUrl", "value": "http://localhost:8080" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "userId", "value": "1" },
+    { "key": "roomId", "value": "1" },
+    { "key": "bookingId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. User Service",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"rahul_jury\",\n  \"fullName\": \"Rahul Kumar\",\n  \"email\": \"rahul.jury@starlightstays.luxury\",\n  \"phone\": \"+91-9876543210\",\n  \"password\": \"Guest@123\"\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/api/users/register", "host": ["{{gatewayUrl}}"], "path": ["api", "users", "register"] }
+          }
+        },
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": { "raw": "{{gatewayUrl}}/api/users/profile", "host": ["{{gatewayUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Rahul Kumar Updated\",\n  \"phone\": \"+91-9999988888\"\n}" },
+            "url": { "raw": "{{gatewayUrl}}/api/users/profile", "host": ["{{gatewayUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "Get User By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": { "raw": "{{gatewayUrl}}/api/users/{{userId}}", "host": ["{{gatewayUrl}}"], "path": ["api", "users", "{{userId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication",
+      "item": [
+        {
+          "name": "Admin Login (JSON)",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": ["var json = pm.response.json(); pm.collectionVariables.set('jwtToken', json.token); pm.test('JWT obtained', () => pm.expect(json.token).to.be.a('string'));"] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password\"\n}" },
+            "url": { "raw": "{{gatewayUrl}}/api/users/login/json", "host": ["{{gatewayUrl}}"], "path": ["api", "users", "login", "json"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Room Service",
+      "item": [
+        {
+          "name": "List All Rooms",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gatewayUrl}}/api/rooms", "host": ["{{gatewayUrl}}"], "path": ["api", "rooms"] }
+          }
+        },
+        {
+          "name": "Check Availability by Dates",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gatewayUrl}}/api/rooms/availability?checkIn=2027-01-10&checkOut=2027-01-15",
+              "host": ["{{gatewayUrl}}"],
+              "path": ["api", "rooms", "availability"],
+              "query": [{ "key": "checkIn", "value": "2027-01-10" }, { "key": "checkOut", "value": "2027-01-15" }]
+            }
+          }
+        },
+        {
+          "name": "Create Room (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"propertyName\": \"Jury Demo Penthouse\",\n  \"roomNumber\": \"901\",\n  \"roomType\": \"Penthouse\",\n  \"nightlyRate\": 750.00,\n  \"available\": true\n}" },
+            "url": { "raw": "{{gatewayUrl}}/api/rooms", "host": ["{{gatewayUrl}}"], "path": ["api", "rooms"] }
+          }
+        },
+        {
+          "name": "Update Room (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"nightlyRate\": 820.00\n}" },
+            "url": { "raw": "{{gatewayUrl}}/api/rooms/{{roomId}}", "host": ["{{gatewayUrl}}"], "path": ["api", "rooms", "{{roomId}}"] }
+          }
+        },
+        {
+          "name": "Delete / Deactivate Room (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": { "raw": "{{gatewayUrl}}/api/rooms/{{roomId}}", "host": ["{{gatewayUrl}}"], "path": ["api", "rooms", "{{roomId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Booking Service",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"roomId\": 1,\n  \"guestName\": \"Rahul Kumar\",\n  \"checkInDate\": \"2027-02-10\",\n  \"checkOutDate\": \"2027-02-14\",\n  \"guestCount\": 2\n}" },
+            "url": { "raw": "{{gatewayUrl}}/api/bookings", "host": ["{{gatewayUrl}}"], "path": ["api", "bookings"] }
+          }
+        },
+        {
+          "name": "Get Booking By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": { "raw": "{{gatewayUrl}}/api/bookings/{{bookingId}}", "host": ["{{gatewayUrl}}"], "path": ["api", "bookings", "{{bookingId}}"] }
+          }
+        },
+        {
+          "name": "Cancel Booking (DELETE)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": { "raw": "{{gatewayUrl}}/api/bookings/{{bookingId}}", "host": ["{{gatewayUrl}}"], "path": ["api", "bookings", "{{bookingId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. API Gateway",
+      "item": [
+        {
+          "name": "Gateway Actuator Health",
+          "request": { "method": "GET", "url": { "raw": "{{gatewayUrl}}/actuator/health", "host": ["{{gatewayUrl}}"], "path": ["actuator", "health"] } }
+        },
+        {
+          "name": "Eureka Registry Apps",
+          "request": { "method": "GET", "url": { "raw": "http://localhost:8761/eureka/apps", "protocol": "http", "host": ["localhost"], "port": "8761", "path": ["eureka", "apps"] } }
+        }
+      ]
+    },
+    {
+      "name": "6. Security Tests",
+      "item": [
+        {
+          "name": "Unauthenticated Request (Expect 401)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Returns 401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{gatewayUrl}}/api/bookings", "host": ["{{gatewayUrl}}"], "path": ["api", "bookings"] } }
+        }
+      ]
+    },
+    {
+      "name": "7. Load Balancing",
+      "item": [
+        {
+          "name": "Probe Room Service Instance",
+          "request": { "method": "GET", "url": { "raw": "{{gatewayUrl}}/api/rooms/instance", "host": ["{{gatewayUrl}}"], "path": ["api", "rooms", "instance"] } }
+        }
+      ]
+    }
+  ]
+}

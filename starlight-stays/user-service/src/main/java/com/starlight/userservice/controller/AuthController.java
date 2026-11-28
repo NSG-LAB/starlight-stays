@@ -294,6 +294,23 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Profile updated successfully"));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getUserById(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Id", required = false) Long actorId,
+            @RequestHeader(value = "X-User-Role", required = false) String actorRole) {
+        if (actorRole == null || actorRole.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Authentication required"));
+        }
+        if ("GUEST".equalsIgnoreCase(actorRole) && (actorId == null || !actorId.equals(id))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "Guests can only view their own user record"));
+        }
+        return userRepository.findById(id)
+                .filter(u -> u.getDeletedAt() == null)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "User not found")));
+    }
+
     private List<String> extractPermissions(User user) {
         if (user.getRoleEntity() == null)
             return Collections.emptyList();

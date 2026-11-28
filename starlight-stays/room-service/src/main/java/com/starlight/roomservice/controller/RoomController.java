@@ -5,30 +5,65 @@ import com.starlight.roomservice.model.Room;
 import com.starlight.roomservice.model.RoomType;
 import com.starlight.roomservice.repository.RoomRepository;
 import com.starlight.roomservice.repository.RoomTypeRepository;
+import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Map;
+import java.net.InetAddress;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @SuppressWarnings("null")
 @RestController
 @RequestMapping("/api")
 public class RoomController {
+    private static final Logger log = LoggerFactory.getLogger(RoomController.class);
+
     private final RoomRepository roomRepository;
     private final RoomTypeRepository roomTypeRepository;
+    private final RestTemplate restTemplate;
 
-    public RoomController(RoomRepository roomRepository, RoomTypeRepository roomTypeRepository) {
+    @Value("${eureka.instance.instance-id:${spring.application.name}:${server.port}}")
+    private String instanceId;
+
+    public RoomController(RoomRepository roomRepository, RoomTypeRepository roomTypeRepository, RestTemplate restTemplate) {
         this.roomRepository = roomRepository;
         this.roomTypeRepository = roomTypeRepository;
+        this.restTemplate = restTemplate;
+    }
+
+    private String resolvedInstanceId(HttpServletResponse response) {
+        String host = "unknown";
+        try {
+            host = InetAddress.getLocalHost().getHostName();
+        } catch (Exception ignored) {}
+        String id = instanceId + "@" + host;
+        if (response != null) {
+            response.setHeader("X-Instance-Id", id);
+        }
+        return id;
+    }
+
+    @GetMapping("/rooms/instance")
+    public Map<String, String> getInstanceInfo(HttpServletResponse response) {
+        String id = resolvedInstanceId(response);
+        log.info("Load-balanced /api/rooms/instance served by [{}]", id);
+        return Map.of("service", "room-service", "instanceId", id);
     }
 
     @Cacheable(value = "rooms", key = "'all_' + (#propertyName != null ? #propertyName : 'all')")
     @GetMapping("/rooms")
-    public List<Room> getAllRooms(@RequestParam(required = false) String propertyName) {
+    public List<Room> getAllRooms(@RequestParam(required = false) String propertyName, HttpServletResponse response) {
+        String id = resolvedInstanceId(response);
+        log.info("GET /api/rooms handled by instance [{}]", id);
         if (propertyName != null && !propertyName.trim().isEmpty()) {
             return roomRepository.findByPropertyNameAndIsAvailableTrue(propertyName);
         }
@@ -36,11 +71,37 @@ public class RoomController {
     }
 
     @GetMapping("/rooms/availability")
-    public List<Room> getAvailableRoomsQuery(@RequestParam(required = false) String propertyName) {
-        if (propertyName != null && !propertyName.trim().isEmpty()) {
-            return roomRepository.findByPropertyNameAndIsAvailableTrue(propertyName);
+    public ResponseEntity<?> getAvailableRoomsQuery(
+            @RequestParam(required = false) String propertyName,
+            @RequestParam(required = false) String checkIn,
+            @RequestParam(required = false) String checkOut,
+            HttpServletResponse response) {
+        String inst = resolvedInstanceId(response);
+        log.info("GET /api/rooms/availability ({} to {}) handled by [{}]", checkIn, checkOut, inst);
+
+        List<Room> candidates = (propertyName != null && !propertyName.trim().isEmpty())
+                ? roomRepository.findByPropertyNameAndIsAvailableTrue(propertyName)
+                : roomRepository.findByIsAvailableTrueAndDeletedAtIsNull();
+
+        if (checkIn != null && !checkIn.isBlank() && checkOut != null && !checkOut.isBlank()) {
+            LocalDate inDate = LocalDate.parse(checkIn);
+            LocalDate outDate = LocalDate.parse(checkOut);
+            if (!outDate.isAfter(inDate)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Check-out date must be after check-in date"));
+            }
+            try {
+                Long[] bookedIds = restTemplate.getForObject(
+                        "http://BOOKING-SERVICE/api/bookings/unavailable-rooms?checkIn=" + checkIn + "&checkOut=" + checkOut,
+                        Long[].class);
+                if (bookedIds != null && bookedIds.length > 0) {
+                    Set<Long> excluded = new HashSet<>(Arrays.asList(bookedIds));
+                    candidates = candidates.stream().filter(r -> !excluded.contains(r.getId())).toList();
+                }
+            } catch (Exception e) {
+                log.warn("Could not query BOOKING-SERVICE for date overlaps: {}", e.getMessage());
+            }
         }
-        return roomRepository.findByIsAvailableTrueAndDeletedAtIsNull();
+        return ResponseEntity.ok(candidates);
     }
 
     @Cacheable(value = "rooms", key = "'avail_' + #propertyName")
@@ -51,8 +112,12 @@ public class RoomController {
 
     @Cacheable(value = "rooms", key = "'room_' + #id")
     @GetMapping("/rooms/{id}")
-    public Room getRoom(@PathVariable Long id) {
-        return roomRepository.findById(id).orElseThrow();
+    public Room getRoom(@PathVariable Long id, HttpServletResponse response) {
+        resolvedInstanceId(response);
+        return roomRepository.findById(id)
+                .filter(r -> r.getDeletedAt() == null)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Room not found"));
     }
 
     @CacheEvict(value = "rooms", allEntries = true)
@@ -79,9 +144,19 @@ public class RoomController {
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /**
-     * Internal/Staff status update used by Check-in, Check-out, Housekeeping & Maintenance.
-     */
+    @CacheEvict(value = "rooms", allEntries = true)
+    @DeleteMapping("/rooms/{id}")
+    @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER"})
+    public ResponseEntity<?> deleteRoom(@PathVariable Long id) {
+        return roomRepository.findById(id).map(room -> {
+            room.setDeletedAt(LocalDateTime.now());
+            room.setAvailable(false);
+            room.setRoomStatus("INACTIVE");
+            roomRepository.save(room);
+            return ResponseEntity.ok(Map.of("message", "Room #" + id + " deactivated", "id", id));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @CacheEvict(value = "rooms", allEntries = true)
     @PutMapping("/rooms/{id}/status")
     @RequireRole({"SUPER_ADMIN", "HOTEL_MANAGER", "RECEPTIONIST", "HOUSEKEEPING_STAFF", "MAINTENANCE_STAFF"})

@@ -8,7 +8,12 @@ spring:
       host: redis
       port: 6379
   cloud:
+    loadbalancer:
+      cache:
+        enabled: false
     gateway:
+      httpclient:
+        connect-timeout: 1500
       discovery:
         locator:
           enabled: true
@@ -32,6 +37,13 @@ spring:
         uri: lb://ROOM-SERVICE
         predicates:
         - Path=/api/rooms/**,/api/room-types/**,/api/housekeeping/**,/api/maintenance/**
+        filters:
+        - name: Retry
+          args:
+            retries: 2
+            methods: GET
+            series: SERVER_ERROR
+            exceptions: java.io.IOException,java.net.ConnectException
       - id: user-service
         uri: lb://USER-SERVICE
         predicates:
@@ -79,6 +91,7 @@ spring:
         RETAIN_UNIQUE
 eureka:
   client:
+    registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: http://discovery-server:8761/eureka/
 management:
