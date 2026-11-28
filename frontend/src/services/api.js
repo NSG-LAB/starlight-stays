@@ -5,9 +5,13 @@ const GATEWAY_BASE = 'http://localhost:8080';
 const EUREKA_BASE = 'http://localhost:8761';
 const TOKEN_KEY = 'starlight_jwt_token';
 const USER_KEY = 'starlight_user';
+const ROLE_KEY = 'starlight_role';
+const PERMS_KEY = 'starlight_permissions';
 
 let currentToken = localStorage.getItem(TOKEN_KEY) || '';
 let currentUser = localStorage.getItem(USER_KEY) || '';
+let currentRole = localStorage.getItem(ROLE_KEY) || '';
+let currentPermissions = JSON.parse(localStorage.getItem(PERMS_KEY) || '[]');
 
 // Fallback & Event listeners
 const circuitBreakerListeners = [];
@@ -41,6 +45,28 @@ export function getCurrentUser() {
   return currentUser;
 }
 
+export function getCurrentRole() {
+  if (!currentRole && currentToken) {
+    const claims = parseJwt(currentToken);
+    if (claims?.role) return claims.role;
+  }
+  return currentRole || 'GUEST';
+}
+
+export function getCurrentPermissions() {
+  return currentPermissions || [];
+}
+
+export function hasRole(...roles) {
+  const r = getCurrentRole();
+  return roles.some(target => target.toUpperCase() === r.toUpperCase());
+}
+
+export function hasPermission(perm) {
+  if (hasRole('SUPER_ADMIN', 'ADMIN')) return true;
+  return (currentPermissions || []).includes(perm);
+}
+
 export function isAuthenticated() {
   return Boolean(currentToken);
 }
@@ -61,19 +87,34 @@ export function parseJwt(token) {
   }
 }
 
-export function setSession(token, username) {
+export function setSession(token, username, role = null, permissions = null) {
   currentToken = token;
   currentUser = username;
+  const claims = parseJwt(token) || {};
+  currentRole = role || claims.role || (username === 'admin' ? 'SUPER_ADMIN' : 'GUEST');
+  currentPermissions = permissions || claims.permissions || [];
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(USER_KEY, username);
+  localStorage.setItem(ROLE_KEY, currentRole);
+  localStorage.setItem(PERMS_KEY, JSON.stringify(currentPermissions));
   notifyAuthChange(username);
 }
 
 export function logout() {
+  if (currentToken) {
+    fetch(`${GATEWAY_BASE}/api/users/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${currentToken}` }
+    }).catch(() => {});
+  }
   currentToken = '';
   currentUser = '';
+  currentRole = '';
+  currentPermissions = [];
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(ROLE_KEY);
+  localStorage.removeItem(PERMS_KEY);
   notifyAuthChange(null);
 }
 
@@ -454,5 +495,205 @@ export async function verify2FA({ username = 'admin', code }) {
     throw new Error(err.error || 'Invalid 2FA code');
   }
   return response.json();
+}
+
+// 15. Multi-Role HMS APIs (Auth, RBAC Admin, Check-In/Out, Housekeeping, Maintenance, Restaurant, Finance)
+export async function loginJson(username, password) {
+  const response = await fetch(`${GATEWAY_BASE}/api/users/login/json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: 'Invalid credentials' }));
+    throw new Error(err.error || 'Invalid credentials');
+  }
+  const data = await response.json();
+  setSession(data.token, data.username, data.role, data.permissions);
+  return data;
+}
+
+export async function registerGuest(payload) {
+  const response = await fetch(`${GATEWAY_BASE}/api/users/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: 'Registration failed' }));
+    throw new Error(err.error || 'Registration failed');
+  }
+  const data = await response.json();
+  setSession(data.token, data.username, data.role, data.permissions);
+  return data;
+}
+
+export async function fetchMyProfile() {
+  const res = await apiRequest('/api/users/profile');
+  if (!res.ok) throw new Error('Failed to load profile');
+  return res.json();
+}
+
+export async function updateMyProfile(payload) {
+  const res = await apiRequest('/api/users/profile', { method: 'PUT', body: payload });
+  if (!res.ok) throw new Error('Failed to update profile');
+  return res.json();
+}
+
+export async function fetchAdminUsers(role = '') {
+  const q = role ? `?role=${encodeURIComponent(role)}` : '';
+  const res = await apiRequest(`/api/users/admin/users${q}`);
+  if (!res.ok) throw new Error('Access denied or failed to fetch users');
+  return res.json();
+}
+
+export async function createAdminUser(payload) {
+  const res = await apiRequest('/api/users/admin/users', { method: 'POST', body: payload });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Failed to create user');
+  }
+  return res.json();
+}
+
+export async function assignUserRole(userId, role) {
+  const res = await apiRequest(`/api/users/admin/users/${userId}/role`, { method: 'PUT', body: { role } });
+  if (!res.ok) throw new Error('Failed to assign role');
+  return res.json();
+}
+
+export async function updateUserStatus(userId, accountStatus) {
+  const res = await apiRequest(`/api/users/admin/users/${userId}/status`, { method: 'PUT', body: { accountStatus } });
+  if (!res.ok) throw new Error('Failed to update user status');
+  return res.json();
+}
+
+export async function fetchAuditLogs() {
+  const res = await apiRequest('/api/users/admin/audit-logs');
+  if (!res.ok) throw new Error('Failed to load audit logs');
+  return res.json();
+}
+
+export async function checkInBooking(bookingId, roomId = null) {
+  const res = await apiRequest(`/api/bookings/${bookingId}/checkin`, {
+    method: 'PUT',
+    body: roomId ? { roomId: Number(roomId) } : {}
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Check-in failed');
+  }
+  return res.json();
+}
+
+export async function checkOutBooking(bookingId, overrideUnpaid = false) {
+  const res = await apiRequest(`/api/bookings/${bookingId}/checkout`, {
+    method: 'PUT',
+    body: { overrideUnpaid }
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Check-out failed');
+  }
+  return res.json();
+}
+
+export async function updateRoomDetails(roomId, payload) {
+  const res = await apiRequest(`/api/rooms/${roomId}`, { method: 'PUT', body: payload });
+  if (!res.ok) throw new Error('Failed to update room');
+  return res.json();
+}
+
+export async function fetchHousekeepingTasks() {
+  const res = await apiRequest('/api/housekeeping/tasks');
+  if (!res.ok) throw new Error('Failed to fetch housekeeping tasks');
+  return res.json();
+}
+
+export async function assignHousekeepingTask(payload) {
+  const res = await apiRequest('/api/housekeeping/tasks', { method: 'POST', body: payload });
+  if (!res.ok) throw new Error('Failed to assign housekeeping task');
+  return res.json();
+}
+
+export async function updateHousekeepingStatus(taskId, taskStatus, notes = '') {
+  const res = await apiRequest(`/api/housekeeping/tasks/${taskId}/status`, {
+    method: 'PUT',
+    body: { taskStatus, notes }
+  });
+  if (!res.ok) throw new Error('Failed to update housekeeping status');
+  return res.json();
+}
+
+export async function fetchMaintenanceRequests() {
+  const res = await apiRequest('/api/maintenance/requests');
+  if (!res.ok) throw new Error('Failed to fetch maintenance requests');
+  return res.json();
+}
+
+export async function createMaintenanceRequest(payload) {
+  const res = await apiRequest('/api/maintenance/requests', { method: 'POST', body: payload });
+  if (!res.ok) throw new Error('Failed to submit maintenance request');
+  return res.json();
+}
+
+export async function updateMaintenanceStatus(requestId, payload) {
+  const res = await apiRequest(`/api/maintenance/requests/${requestId}/status`, { method: 'PUT', body: payload });
+  if (!res.ok) throw new Error('Failed to update maintenance status');
+  return res.json();
+}
+
+export async function fetchRestaurantOrders() {
+  const res = await apiRequest('/api/restaurant/orders');
+  if (!res.ok) throw new Error('Failed to fetch restaurant orders');
+  return res.json();
+}
+
+export async function createRestaurantOrder(payload) {
+  const res = await apiRequest('/api/restaurant/orders', { method: 'POST', body: payload });
+  if (!res.ok) throw new Error('Failed to create restaurant order');
+  return res.json();
+}
+
+export async function updateRestaurantOrderStatus(orderId, orderStatus) {
+  const res = await apiRequest(`/api/restaurant/orders/${orderId}/status`, {
+    method: 'PUT',
+    body: { orderStatus }
+  });
+  if (!res.ok) throw new Error('Failed to update order status');
+  return res.json();
+}
+
+export async function fetchPayments() {
+  const res = await apiRequest('/api/payments');
+  if (!res.ok) throw new Error('Access denied or failed to load payments');
+  return res.json();
+}
+
+export async function processPayment(payload) {
+  const res = await apiRequest('/api/payments/process', { method: 'POST', body: payload });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Payment failed');
+  }
+  return res.json();
+}
+
+export async function refundPayment(paymentId, payload) {
+  const res = await apiRequest(`/api/payments/${paymentId}/refund`, { method: 'POST', body: payload });
+  if (!res.ok) throw new Error('Refund failed');
+  return res.json();
+}
+
+export async function fetchFinancialReports() {
+  const res = await apiRequest('/api/payments/reports');
+  if (!res.ok) throw new Error('Failed to load financial reports');
+  return res.json();
+}
+
+export async function fetchInvoices() {
+  const res = await apiRequest('/api/invoices');
+  if (!res.ok) throw new Error('Failed to load invoices');
+  return res.json();
 }
 

@@ -21,8 +21,8 @@ spring:
         filters:
         - name: RequestRateLimiter
           args:
-            redis-rate-limiter.replenishRate: 5
-            redis-rate-limiter.burstCapacity: 10
+            redis-rate-limiter.replenishRate: 10
+            redis-rate-limiter.burstCapacity: 25
             key-resolver: '#{@userKeyResolver}'
         - name: CircuitBreaker
           args:
@@ -31,11 +31,15 @@ spring:
       - id: room-service
         uri: lb://ROOM-SERVICE
         predicates:
-        - Path=/api/rooms/**
+        - Path=/api/rooms/**,/api/room-types/**,/api/housekeeping/**,/api/maintenance/**
       - id: user-service
         uri: lb://USER-SERVICE
         predicates:
         - Path=/api/users/**
+      - id: payment-service
+        uri: lb://PAYMENT-SERVICE
+        predicates:
+        - Path=/api/payments/**,/api/invoices/**
       - id: payment-websocket
         uri: lb:ws://PAYMENT-SERVICE
         predicates:
@@ -63,7 +67,7 @@ spring:
       - id: addon-service
         uri: lb://ADDON-SERVICE
         predicates:
-        - Path=/api/addons/**
+        - Path=/api/addons/**,/api/restaurant/**
       globalcors:
         corsConfigurations:
           '[/**]':

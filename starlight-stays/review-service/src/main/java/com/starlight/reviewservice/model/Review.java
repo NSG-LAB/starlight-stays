@@ -26,6 +26,18 @@ public class Review {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "guest_id")
+    private Long guestId;
+
+    @Column(name = "booking_id")
+    private Long bookingId;
+
+    @Column(name = "review_type", nullable = false, length = 32)
+    private String reviewType = "REVIEW";
+
+    @Column(name = "complaint_status", length = 32)
+    private String complaintStatus;
+
     public Review() {
         this.createdAt = LocalDateTime.now();
     }
@@ -85,4 +97,13 @@ public class Review {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    public Long getGuestId() { return guestId; }
+    public void setGuestId(Long guestId) { this.guestId = guestId; }
+    public Long getBookingId() { return bookingId; }
+    public void setBookingId(Long bookingId) { this.bookingId = bookingId; }
+    public String getReviewType() { return reviewType; }
+    public void setReviewType(String reviewType) { this.reviewType = reviewType; }
+    public String getComplaintStatus() { return complaintStatus; }
+    public void setComplaintStatus(String complaintStatus) { this.complaintStatus = complaintStatus; }
 }

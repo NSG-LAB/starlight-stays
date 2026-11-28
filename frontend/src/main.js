@@ -1,4 +1,5 @@
 import './index.css';
+import { initRoleDashboard, renderRoleDashboard } from './dashboards.js';
 import {
   login,
   logout,
@@ -223,6 +224,7 @@ function updateAuthUI(user) {
 
 onAuthStateChange(user => {
   updateAuthUI(user);
+  renderRoleDashboard();
 });
 
 // Auto-login default admin for smooth pairing
@@ -782,6 +784,16 @@ btnLogout.addEventListener('click', () => {
   logout();
   showToast('Signed Out', 'JWT session cleared', 'info');
 });
+
+const rolePresetSelect = document.getElementById('login-role-preset');
+if (rolePresetSelect) {
+  rolePresetSelect.addEventListener('change', () => {
+    if (!rolePresetSelect.value) return;
+    const [u, p] = rolePresetSelect.value.split('|');
+    document.getElementById('login-username').value = u;
+    document.getElementById('login-password').value = p;
+  });
+}
 
 loginForm.addEventListener('submit', async e => {
   e.preventDefault();
@@ -1552,6 +1564,7 @@ async function populateAddonChoices() {
 async function init() {
   console.log('🚀 Initializing Starlight Stays Frontend...');
   await ensureAuthenticated();
+  initRoleDashboard();
   await loadRooms();
   await loadNotifications();
   await populateAddonChoices();

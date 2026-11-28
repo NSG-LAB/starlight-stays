@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Starlight Stays | Resilient Microservices Luxury Hospitality</title>
-  <meta name="description" content="Starlight Stays luxury hospitality platform powered by Spring Cloud microservices architecture, API Gateway, Eureka discovery, RabbitMQ, and Resilience4j circuit breakers." />
-  
+  <meta name="description"
+    content="Starlight Stays luxury hospitality platform powered by Spring Cloud microservices architecture, API Gateway, Eureka discovery, RabbitMQ, and Resilience4j circuit breakers." />
+
   <!-- SockJS and STOMP -->
   <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
-  
+
   <link rel="stylesheet" href="./src/index.css" />
 </head>
+
 <body>
   <div id="app">
     <!-- Top Resilience Alert Banner (shown when circuit breaker opens or 503 intercepted) -->
@@ -20,7 +23,8 @@
         <span class="resilience-icon">⚡</span>
         <div class="resilience-text">
           <strong>Resilience4j Circuit Breaker Active:</strong>
-          <span id="cb-banner-message">Downstream booking service is temporarily protected. Requests are routing to /fallback/bookings.</span>
+          <span id="cb-banner-message">Downstream booking service is temporarily protected. Requests are routing to
+            /fallback/bookings.</span>
         </div>
       </div>
       <div style="display: flex; gap: 8px;">
@@ -33,8 +37,11 @@
     <header class="navbar">
       <div class="brand" id="brand-logo">
         <div class="brand-icon">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon
+              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+            </polygon>
           </svg>
         </div>
         <div class="brand-title">
@@ -45,7 +52,8 @@
 
       <div class="nav-center">
         <!-- WebSocket Real-time Status -->
-        <div class="status-pill" id="ws-status-pill" title="WebSocket STOMP listener on /ws-starlight (/topic/payments)">
+        <div class="status-pill" id="ws-status-pill"
+          title="WebSocket STOMP listener on /ws-starlight (/topic/payments)">
           <div class="dot disconnected" id="ws-status-dot"></div>
           <span id="ws-status-text">WS: Disconnected</span>
         </div>
@@ -59,39 +67,73 @@
 
       <div class="nav-actions">
         <!-- Live Notifications & Vouchers -->
-        <button id="btn-open-notifications" class="btn btn-secondary btn-sm" title="VIP Vouchers & Event Notifications" style="position: relative;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        <button id="btn-open-notifications" class="btn btn-secondary btn-sm" title="VIP Vouchers & Event Notifications"
+          style="position: relative;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
           Notifications
           <span id="notification-badge" class="badge-count" style="display: none;">0</span>
         </button>
 
         <!-- Intelligent AI Concierge -->
-        <button id="btn-open-concierge" class="btn btn-secondary btn-sm" title="AI Suite Recommendations & Curated Itinerary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        <button id="btn-open-concierge" class="btn btn-secondary btn-sm"
+          title="AI Suite Recommendations & Curated Itinerary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon
+              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+            </polygon>
+          </svg>
           AI Concierge
         </button>
 
         <!-- Admin Revenue & Occupancy Analytics -->
-        <button id="btn-open-analytics" class="btn btn-secondary btn-sm" title="Real-Time Admin Revenue & Occupancy Analytics">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        <button id="btn-open-analytics" class="btn btn-secondary btn-sm"
+          title="Real-Time Admin Revenue & Occupancy Analytics">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
           Analytics
         </button>
 
         <!-- My Bookings Action Button -->
         <button id="btn-open-my-bookings" class="btn btn-secondary btn-sm" title="View your active reservations">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
           My Bookings
         </button>
 
         <!-- User Session Controls -->
+        <button id="btn-open-role-hub" class="btn btn-primary btn-sm hidden" title="Open Role Workspace">
+          Role Workspace
+        </button>
+
         <div id="user-logged-in-wrap" class="user-badge hidden">
           <div class="user-avatar" id="nav-avatar">A</div>
           <span class="user-name" id="nav-username">admin</span>
+          <span id="nav-role-badge"
+            style="font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); margin-left: 4px;"></span>
           <button id="btn-logout" class="btn btn-ghost btn-sm" title="Log out">Sign Out</button>
         </div>
 
         <button id="btn-open-login" class="btn btn-primary btn-sm">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
           Sign In
         </button>
       </div>
@@ -99,24 +141,35 @@
 
     <!-- Main Container -->
     <main class="main-container">
+      <!-- Role-Based Multi-User Operations Hub -->
+      <section id="role-dashboard-section" class="hidden"></section>
+
       <!-- Hero Section -->
       <section class="hero">
         <div class="hero-left">
           <div class="hero-tag">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 12 8"></polygon></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="12 8 8 12 12 16 12 8"></polygon>
+            </svg>
             Spring Cloud Microservices Architecture
           </div>
           <h1 class="hero-title">Celestial Stays Under <span>Infinite Stars</span></h1>
           <p class="hero-desc">
-            Explore world-class luxury stays routed via API Gateway with automated JWT security, RabbitMQ event dispatching, real-time WebSocket payment notifications, and Resilience4j circuit breakers.
+            Explore world-class luxury stays routed via API Gateway with automated JWT security, RabbitMQ event
+            dispatching, real-time WebSocket payment notifications, and Resilience4j circuit breakers.
           </p>
           <div class="hero-actions">
             <button id="btn-open-booking-modal" class="btn btn-primary">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+              </svg>
               ✨ Reserve a Luxury Stay
             </button>
             <button id="btn-test-cb" class="btn btn-amber">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
               Test Circuit Breaker Fallback (503)
             </button>
           </div>
@@ -147,9 +200,13 @@
         <div class="search-filter-bar">
           <div class="search-input-wrap">
             <span class="search-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
             </span>
-            <input type="text" id="search-query" class="search-input" placeholder="Search stays by property name or suite style..." />
+            <input type="text" id="search-query" class="search-input"
+              placeholder="Search stays by property name or suite style..." />
           </div>
 
           <select id="filter-type" class="filter-select">
@@ -178,7 +235,11 @@
 
         <div class="action-toolbar">
           <button id="btn-refresh-rooms" class="btn btn-secondary">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
             Refresh Catalog
           </button>
         </div>
@@ -236,7 +297,8 @@
             </div>
             <div class="cb-item">
               <div class="cb-item-name">Fallback Route</div>
-              <div class="cb-item-val" style="font-family: monospace; font-size: 0.85rem;">/fallback/bookings (503)</div>
+              <div class="cb-item-val" style="font-family: monospace; font-size: 0.85rem;">/fallback/bookings (503)
+              </div>
             </div>
             <div class="cb-item">
               <div class="cb-item-name">Service Discovery</div>
@@ -295,10 +357,12 @@
               </select>
             </div>
 
-            <div class="form-group" style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.02); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+            <div class="form-group"
+              style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.02); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
               <div>
                 <span class="form-label" style="margin-bottom: 0;">Nightly Rate</span>
-                <span id="booking-property-badge" style="font-size: 0.78rem; color: var(--text-muted);">Signature Suite</span>
+                <span id="booking-property-badge" style="font-size: 0.78rem; color: var(--text-muted);">Signature
+                  Suite</span>
               </div>
               <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent-cyan);" id="booking-rate-display">
                 $0.00 <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 400;">/ night</span>
@@ -338,7 +402,8 @@
             <div class="date-grid">
               <div class="form-group">
                 <label class="form-label">Email Address</label>
-                <input type="email" id="booking-guest-email" class="form-input" value="alice.vance@starlightstays.io" required />
+                <input type="email" id="booking-guest-email" class="form-input" value="alice.vance@starlightstays.io"
+                  required />
               </div>
               <div class="form-group">
                 <label class="form-label">Mobile Contact</label>
@@ -377,20 +442,27 @@
             </div>
 
             <!-- Chaos Test: Payment Failure & Compensating Saga Toggle -->
-            <div style="background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 12px 14px; margin-top: 14px;">
-              <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #fde68a; font-size: 0.85rem; font-weight: 600;">
-                <input type="checkbox" id="cb-simulate-decline" style="width: 16px; height: 16px; accent-color: #f59e0b;" />
+            <div
+              style="background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 12px 14px; margin-top: 14px;">
+              <label
+                style="display: flex; align-items: center; gap: 10px; cursor: pointer; color: #fde68a; font-size: 0.85rem; font-weight: 600;">
+                <input type="checkbox" id="cb-simulate-decline"
+                  style="width: 16px; height: 16px; accent-color: #f59e0b;" />
                 <span>⚠️ Simulate Card Decline (Test Distributed Saga Rollback)</span>
               </label>
-              <p style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; margin-left: 26px; line-height: 1.3;">
-                When selected, Payment Service fails the transaction, triggers RabbitMQ <code>payment-failed-events</code>, and Booking Service automatically rolls back this booking to <code>CANCELLED_PAYMENT_FAILED</code>.
+              <p
+                style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; margin-left: 26px; line-height: 1.3;">
+                When selected, Payment Service fails the transaction, triggers RabbitMQ
+                <code>payment-failed-events</code>, and Booking Service automatically rolls back this booking to
+                <code>CANCELLED_PAYMENT_FAILED</code>.
               </p>
             </div>
           </div>
 
           <!-- STEP 3: Review & Saga Trigger -->
           <div id="booking-step-3" class="modal-body hidden">
-            <div class="pricing-breakdown" style="margin-top: 0; background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.2);">
+            <div class="pricing-breakdown"
+              style="margin-top: 0; background: rgba(99, 102, 241, 0.05); border-color: rgba(99, 102, 241, 0.2);">
               <div class="price-row">
                 <span style="color: var(--text-primary); font-weight: 700;" id="summary-property-title">Property</span>
                 <span id="summary-badge" class="badge-tag available">Available</span>
@@ -442,8 +514,10 @@
               </div>
             </div>
 
-            <div id="booking-conflict-alert" class="hidden" style="padding: 12px 14px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 8px; color: #fda4af; font-size: 0.84rem; margin-top: 14px;">
-              ⚠️ <strong>409 Conflict:</strong> Room is unavailable for selected dates. Feign Client & Booking Service prevented double-booking!
+            <div id="booking-conflict-alert" class="hidden"
+              style="padding: 12px 14px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 8px; color: #fda4af; font-size: 0.84rem; margin-top: 14px;">
+              ⚠️ <strong>409 Conflict:</strong> Room is unavailable for selected dates. Feign Client & Booking Service
+              prevented double-booking!
             </div>
           </div>
 
@@ -476,11 +550,27 @@
         <form id="login-form">
           <div class="modal-body">
             <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 16px;">
-              Authenticate through the API Gateway (<code>POST /api/users/login</code>) to receive a signed JWT Bearer token.
+              Authenticate through the API Gateway (<code>POST /api/users/login</code>) to receive a signed JWT Bearer
+              token.
             </p>
-            
+
             <div class="form-group">
-              <label class="form-label">Username</label>
+              <label class="form-label">Quick Role Switcher (Dev Testing)</label>
+              <select id="login-role-preset" class="form-input" style="font-size: 0.85rem;">
+                <option value="">-- Select Role Preset --</option>
+                <option value="admin|password">SUPER_ADMIN (admin)</option>
+                <option value="manager|Manager@123">HOTEL_MANAGER (manager)</option>
+                <option value="receptionist|Reception@123">RECEPTIONIST (receptionist)</option>
+                <option value="guest|Guest@123">GUEST (guest)</option>
+                <option value="housekeeping|House@123">HOUSEKEEPING_STAFF (housekeeping)</option>
+                <option value="accountant|Account@123">ACCOUNTANT (accountant)</option>
+                <option value="restaurant|Chef@123">RESTAURANT_STAFF (restaurant)</option>
+                <option value="maintenance|Fix@123">MAINTENANCE_STAFF (maintenance)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Username or Email</label>
               <input type="text" id="login-username" class="form-input" value="admin" required />
             </div>
 
@@ -489,7 +579,8 @@
               <input type="password" id="login-password" class="form-input" value="password" required />
             </div>
 
-            <div id="login-error-alert" class="hidden" style="padding: 10px 14px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 8px; color: #fda4af; font-size: 0.84rem;">
+            <div id="login-error-alert" class="hidden"
+              style="padding: 10px 14px; background: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 8px; color: #fda4af; font-size: 0.84rem;">
               Invalid credentials. Default demo credentials are admin / password.
             </div>
           </div>
@@ -500,27 +591,33 @@
 
             <div style="display: flex; align-items: center; width: 100%; gap: 10px; margin: 4px 0;">
               <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
-              <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Or One-Click Social SSO</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Or One-Click Social
+                SSO</span>
               <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.1);"></div>
             </div>
 
             <div style="display: flex; gap: 8px; width: 100%;">
-              <button type="button" id="btn-sso-google" class="btn btn-secondary btn-sm" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <button type="button" id="btn-sso-google" class="btn btn-secondary btn-sm"
+                style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
                 <span>🌐</span> Google SSO
               </button>
-              <button type="button" id="btn-sso-github" class="btn btn-secondary btn-sm" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <button type="button" id="btn-sso-github" class="btn btn-secondary btn-sm"
+                style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
                 <span>🐙</span> GitHub SSO
               </button>
             </div>
 
             <!-- Two-Factor Authentication (2FA) Elevation Section -->
-            <div style="width: 100%; margin-top: 8px; border-top: 1px dashed rgba(245, 158, 11, 0.3); padding-top: 10px;">
+            <div
+              style="width: 100%; margin-top: 8px; border-top: 1px dashed rgba(245, 158, 11, 0.3); padding-top: 10px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-size: 0.75rem; color: var(--accent-gold); font-weight: 700;">🛡️ Two-Factor Auth (2FA)</span>
+                <span style="font-size: 0.75rem; color: var(--accent-gold); font-weight: 700;">🛡️ Two-Factor Auth
+                  (2FA)</span>
                 <span style="font-size: 0.7rem; color: var(--text-muted);">Demo Code: 777888</span>
               </div>
               <div style="display: flex; gap: 8px;">
-                <input type="text" id="twofa-code-input" class="form-input" placeholder="6-digit OTP (777888)" maxlength="6" style="flex: 1; font-size: 0.85rem; padding: 6px 10px;" />
+                <input type="text" id="twofa-code-input" class="form-input" placeholder="6-digit OTP (777888)"
+                  maxlength="6" style="flex: 1; font-size: 0.85rem; padding: 6px 10px;" />
                 <button type="button" id="btn-verify-2fa" class="btn btn-sm btn-secondary" style="white-space: nowrap;">
                   Verify 2FA
                 </button>
@@ -588,7 +685,8 @@
           <div id="notifications-empty" class="hidden" style="text-align: center; padding: 32px 16px;">
             <div style="font-size: 2rem; margin-bottom: 8px;">📬</div>
             <h4 style="color: var(--text-primary); margin-bottom: 4px;">No Vouchers Yet</h4>
-            <p style="color: var(--text-muted); font-size: 0.85rem;">Reserve a suite to automatically generate a luxury check-in voucher.</p>
+            <p style="color: var(--text-muted); font-size: 0.85rem;">Reserve a suite to automatically generate a luxury
+              check-in voucher.</p>
           </div>
           <div id="notifications-list" class="hidden" style="display: flex; flex-direction: column; gap: 14px;"></div>
         </div>
@@ -639,13 +737,17 @@
 
             <div class="form-group">
               <label class="form-label">Review & Remarks</label>
-              <textarea id="review-comment" class="form-input" rows="3" placeholder="Describe the ambiance, service, amenities, or skyline views..." required></textarea>
+              <textarea id="review-comment" class="form-input" rows="3"
+                placeholder="Describe the ambiance, service, amenities, or skyline views..." required></textarea>
             </div>
 
             <!-- Existing Room Reviews Accordion -->
             <div style="margin-top: 14px;">
-              <h5 style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">Verified Guest Testimonials</h5>
-              <div id="existing-reviews-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto;"></div>
+              <h5
+                style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase;">
+                Verified Guest Testimonials</h5>
+              <div id="existing-reviews-list"
+                style="display: flex; flex-direction: column; gap: 8px; max-height: 160px; overflow-y: auto;"></div>
             </div>
           </div>
           <div class="modal-footer" style="justify-content: space-between;">
@@ -703,10 +805,12 @@
 
           <!-- Suite Breakdown Table -->
           <div>
-            <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-primary);">Suite Performance & Occupancy Roster</h4>
+            <h4 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-primary);">Suite Performance &
+              Occupancy Roster</h4>
             <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); overflow: hidden;">
               <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
-                <thead style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-bottom: 1px solid var(--border-subtle);">
+                <thead
+                  style="background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-bottom: 1px solid var(--border-subtle);">
                   <tr>
                     <th style="padding: 10px 14px;">Suite</th>
                     <th style="padding: 10px 14px;">Rate / Night</th>
@@ -782,36 +886,51 @@
               </div>
             </div>
 
-            <button type="submit" id="btn-generate-recommendation" class="btn btn-primary" style="width: 100%; margin-top: 6px;">
+            <button type="submit" id="btn-generate-recommendation" class="btn btn-primary"
+              style="width: 100%; margin-top: 6px;">
               ✨ Generate Bespoke Recommendation
             </button>
 
             <!-- Result Card Area -->
-            <div id="concierge-loading" class="hidden" style="text-align: center; padding: 24px; color: var(--text-muted);">
+            <div id="concierge-loading" class="hidden"
+              style="text-align: center; padding: 24px; color: var(--text-muted);">
               Consulting Starlight Concierge Neural Engine...
             </div>
 
             <div id="concierge-result" class="hidden" style="margin-top: 18px;">
-              <div class="kpi-card" style="border: 1px solid rgba(245, 158, 11, 0.4); background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.98));">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+              <div class="kpi-card"
+                style="border: 1px solid rgba(245, 158, 11, 0.4); background: linear-gradient(145deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.98));">
+                <div
+                  style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                   <div>
-                    <span style="font-size: 0.72rem; text-transform: uppercase; color: #fbbf24; font-weight: 700; letter-spacing: 0.05em;" id="concierge-res-match-tag">99% CONCIERGE MATCH</span>
-                    <h3 style="color: var(--text-primary); margin: 4px 0 0 0; font-size: 1.2rem;" id="concierge-res-title">The Celestial Penthouse Suite</h3>
-                    <span style="color: var(--text-muted); font-size: 0.8rem;" id="concierge-res-type">Signature Penthouse • $750.00 / night</span>
+                    <span
+                      style="font-size: 0.72rem; text-transform: uppercase; color: #fbbf24; font-weight: 700; letter-spacing: 0.05em;"
+                      id="concierge-res-match-tag">99% CONCIERGE MATCH</span>
+                    <h3 style="color: var(--text-primary); margin: 4px 0 0 0; font-size: 1.2rem;"
+                      id="concierge-res-title">The Celestial Penthouse Suite</h3>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;" id="concierge-res-type">Signature
+                      Penthouse • $750.00 / night</span>
                   </div>
                   <button type="button" id="btn-concierge-reserve" class="btn btn-primary btn-sm">
                     🛎️ Reserve Recommended Suite
                   </button>
                 </div>
 
-                <p style="color: var(--text-secondary); font-size: 0.84rem; margin: 8px 0; line-height: 1.4;" id="concierge-res-rationale"></p>
+                <p style="color: var(--text-secondary); font-size: 0.84rem; margin: 8px 0; line-height: 1.4;"
+                  id="concierge-res-rationale"></p>
 
                 <div style="margin: 10px 0;">
-                  <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary); text-transform: uppercase;">Curated 3-Day Itinerary:</span>
-                  <ul id="concierge-res-itinerary" style="margin: 6px 0 0 16px; padding: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;"></ul>
+                  <span
+                    style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary); text-transform: uppercase;">Curated
+                    3-Day Itinerary:</span>
+                  <ul id="concierge-res-itinerary"
+                    style="margin: 6px 0 0 16px; padding: 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
+                  </ul>
                 </div>
 
-                <div style="border-top: 1px dashed var(--border-subtle); padding-top: 8px; margin-top: 8px; font-size: 0.75rem; font-style: italic; color: var(--accent-gold);" id="concierge-res-signoff"></div>
+                <div
+                  style="border-top: 1px dashed var(--border-subtle); padding-top: 8px; margin-top: 8px; font-size: 0.75rem; font-style: italic; color: var(--accent-gold);"
+                  id="concierge-res-signoff"></div>
               </div>
             </div>
           </div>
@@ -826,19 +945,25 @@
 
     <!-- Real-Time VIP Concierge Live Chat Modal (chat-service:8088) -->
     <div id="chat-modal" class="modal-backdrop hidden">
-      <div class="modal-content" style="max-width: 480px; display: flex; flex-direction: column; height: 600px; padding: 0;">
+      <div class="modal-content"
+        style="max-width: 480px; display: flex; flex-direction: column; height: 600px; padding: 0;">
         <!-- Chat Header -->
-        <div class="modal-header" style="padding: 16px 20px; background: rgba(30, 41, 59, 0.95); border-bottom: 1px solid var(--border-subtle);">
+        <div class="modal-header"
+          style="padding: 16px 20px; background: rgba(30, 41, 59, 0.95); border-bottom: 1px solid var(--border-subtle);">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="position: relative;">
-              <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #d4af37, #f59e0b); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);">
+              <div
+                style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #d4af37, #f59e0b); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);">
                 🎩
               </div>
-              <div style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #10b981; border: 2px solid #0f172a;"></div>
+              <div
+                style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #10b981; border: 2px solid #0f172a;">
+              </div>
             </div>
             <div>
               <h4 style="margin: 0; font-size: 1rem; color: var(--text-primary);">Lord Alistair</h4>
-              <span style="font-size: 0.72rem; color: var(--accent-gold); display: flex; align-items: center; gap: 4px;">
+              <span
+                style="font-size: 0.72rem; color: var(--accent-gold); display: flex; align-items: center; gap: 4px;">
                 <span>✦</span> VIP Head Butler • Live on STOMP 8088
               </span>
             </div>
@@ -847,26 +972,36 @@
         </div>
 
         <!-- Chat Messages Stream -->
-        <div id="chat-messages-container" style="flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; background: rgba(15, 23, 42, 0.7);">
+        <div id="chat-messages-container"
+          style="flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; background: rgba(15, 23, 42, 0.7);">
           <div style="text-align: center; margin-bottom: 8px;">
-            <span style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 12px;">
+            <span
+              style="font-size: 0.7rem; color: var(--text-muted); background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 12px;">
               Direct encrypted line to Starlight Presidential Butler Desk
             </span>
           </div>
         </div>
 
         <!-- Quick Prompt Chips -->
-        <div style="padding: 8px 16px; background: rgba(15, 23, 42, 0.9); border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 6px; overflow-x: auto;">
-          <button type="button" class="chat-chip" data-msg="Good evening, can you prepare vintage Dom Pérignon for my terrace?">🍾 Champagne</button>
-          <button type="button" class="chat-chip" data-msg="I would like to reserve Chef Antoine for private suite dining.">👨‍🍳 Chef</button>
-          <button type="button" class="chat-chip" data-msg="Please arrange my VIP helipad transfer coordinates.">🚁 Helipad</button>
-          <button type="button" class="chat-chip" data-msg="Could you reserve an en-suite Himalayan hot stone massage?">✨ Spa</button>
-          <button type="button" class="chat-chip" data-msg="What are the details for the Starlink high-speed residence network?">📶 WiFi</button>
+        <div
+          style="padding: 8px 16px; background: rgba(15, 23, 42, 0.9); border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 6px; overflow-x: auto;">
+          <button type="button" class="chat-chip"
+            data-msg="Good evening, can you prepare vintage Dom Pérignon for my terrace?">🍾 Champagne</button>
+          <button type="button" class="chat-chip"
+            data-msg="I would like to reserve Chef Antoine for private suite dining.">👨‍🍳 Chef</button>
+          <button type="button" class="chat-chip" data-msg="Please arrange my VIP helipad transfer coordinates.">🚁
+            Helipad</button>
+          <button type="button" class="chat-chip"
+            data-msg="Could you reserve an en-suite Himalayan hot stone massage?">✨ Spa</button>
+          <button type="button" class="chat-chip"
+            data-msg="What are the details for the Starlink high-speed residence network?">📶 WiFi</button>
         </div>
 
         <!-- Chat Input Bar -->
-        <div style="padding: 12px 16px; background: rgba(30, 41, 59, 0.95); border-top: 1px solid var(--border-subtle); display: flex; gap: 10px;">
-          <input type="text" id="chat-input-text" class="form-input" placeholder="Type a request to your butler..." style="flex: 1; font-size: 0.88rem;" />
+        <div
+          style="padding: 12px 16px; background: rgba(30, 41, 59, 0.95); border-top: 1px solid var(--border-subtle); display: flex; gap: 10px;">
+          <input type="text" id="chat-input-text" class="form-input" placeholder="Type a request to your butler..."
+            style="flex: 1; font-size: 0.88rem;" />
           <button type="button" id="btn-send-chat" class="btn btn-primary btn-sm" style="padding: 8px 16px;">
             Send
           </button>
@@ -887,4 +1022,5 @@
 
   <script type="module" src="./src/main.js"></script>
 </body>
+
 </html>

@@ -37,7 +37,7 @@ public class ReviewController {
         Map<String, Object> stats = new HashMap<>();
         stats.put("roomId", roomId);
         stats.put("count", reviews.size());
-        
+
         if (reviews.isEmpty()) {
             stats.put("averageRating", 5.0);
         } else {
@@ -52,7 +52,9 @@ public class ReviewController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createReview(@RequestBody Review review) {
+    public ResponseEntity<?> createReview(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestBody Review review) {
         if (review.getRoomId() == null) {
             return ResponseEntity.badRequest().body("Room ID is required.");
         }
@@ -65,8 +67,38 @@ public class ReviewController {
         if (review.getComment() == null || review.getComment().trim().isEmpty()) {
             return ResponseEntity.badRequest().body("Review comment is required.");
         }
+        if (review.getGuestId() == null && userId != null) {
+            review.setGuestId(userId);
+        }
+        if (review.getReviewType() == null || review.getReviewType().isBlank()) {
+            review.setReviewType("REVIEW");
+        }
+        if ("COMPLAINT".equalsIgnoreCase(review.getReviewType()) && review.getComplaintStatus() == null) {
+            review.setComplaintStatus("OPEN");
+        }
+        if ("REVIEW".equalsIgnoreCase(review.getReviewType()) && review.getBookingId() != null
+                && review.getGuestId() != null) {
+            if (reviewRepository.existsByBookingIdAndGuestIdAndReviewType(review.getBookingId(), review.getGuestId(),
+                    "REVIEW")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body("Only one review per booking is permitted.");
+            }
+        }
 
         Review saved = reviewRepository.save(review);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    }
+
+    @PutMapping("/{id}/resolve")
+    public ResponseEntity<?> resolveComplaint(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Role", required = false) String role) {
+        if (role == null || (!"SUPER_ADMIN".equalsIgnoreCase(role) && !"HOTEL_MANAGER".equalsIgnoreCase(role))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Only managers or admins can resolve complaints"));
+        }
+        return reviewRepository.findById(id).map(r -> {
+            r.setComplaintStatus("RESOLVED");
+            return ResponseEntity.ok(reviewRepository.save(r));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 }
