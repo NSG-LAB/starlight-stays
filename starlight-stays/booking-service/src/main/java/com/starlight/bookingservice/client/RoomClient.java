@@ -21,7 +21,11 @@ public class RoomClient {
 
     @CircuitBreaker(name = "roomServiceCB", fallbackMethod = "roomFallback")
     public RoomDto getRoomById(Long roomId) {
-        return restTemplate.getForObject("http://ROOM-SERVICE/api/rooms/" + roomId, RoomDto.class);
+        try {
+            return restTemplate.getForObject("http://ROOM-SERVICE/api/rooms/" + roomId, RoomDto.class);
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            return null;
+        }
     }
 
     public void updateRoomStatus(Long roomId, String roomStatus, boolean available) {
@@ -49,6 +53,9 @@ public class RoomClient {
     }
 
     public RoomDto roomFallback(Long roomId, Throwable t) {
+        if (t instanceof org.springframework.web.client.HttpClientErrorException.NotFound) {
+            return null;
+        }
         RoomDto fallbackRoom = new RoomDto();
         fallbackRoom.setId(roomId);
         fallbackRoom.setPropertyName("Fallback Suite (Service Degraded)");
